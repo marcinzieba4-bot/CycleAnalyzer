@@ -279,6 +279,11 @@ whole FX book after its volatility targeting, so the leverage cannot undo them.
 
 ## 4. Current book and today's signals (2026-11-27)
 
+> **Superseded for live use.** The production version of these rules is **CycleCarry**
+> ([`CYCLECARRY.md`](CYCLECARRY.md)). Its live book, refreshed every edition, is at
+> [zembihf.xyz/discretionary-ai/#cyclecarry/now](https://zembihf.xyz/discretionary-ai/#cyclecarry/now).
+> The snapshot below is kept for the record.
+
 The history is now gap-free through 2026-09-13. The 24 added editions (2025-10-12 … 2026-08-30)
 behaved like the rest on FX: 75 crosses, average +7.7%, 81% winners. Their 17 curve calls were
 mostly in Korea (5) and New Zealand (8), which the real-spread test cannot cover; the four in

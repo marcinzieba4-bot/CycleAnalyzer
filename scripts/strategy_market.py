@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import io
 import subprocess
 import sys
@@ -22,7 +23,8 @@ sys.path.insert(0, str(ROOT))
 from cycle_analyzer.universe import COUNTRIES  # noqa: E402
 
 OUT = ROOT / "data" / "strategy"
-START, END = "2007-06-01", "2026-11-30"
+START = "2007-06-01"
+END = __import__("datetime").date.today().isoformat()
 
 
 def get(url: str) -> str:
@@ -45,20 +47,66 @@ def bis(flow: str, key: str) -> pd.Series:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     fx, pol, y10 = {}, {}, {}
+    skip_fred = False
     for cc, c in COUNTRIES.items():
         if cc != "US":
             fx[c.ccy] = 1.0 / bis("WS_XRU", f"D.{cc}.{c.ccy}.A")
         pol[cc] = bis("WS_CBPOL", f"D.{cc}")
-        if c.fred_10y:
-            t = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={c.fred_10y}"
-                    f"&cosd={START}&coed={END}")
-            r = [l.split(",") for l in t.strip().splitlines()[1:]]
-            y10[cc] = pd.Series({pd.Timestamp(k): float(v) for k, v in r if v not in ("", ".")})
+        if c.fred_10y and not skip_fred:
+            try:
+                t = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={c.fred_10y}"
+                        f"&cosd={START}&coed={END}")
+                r = [l.split(",") for l in t.strip().splitlines()[1:]]
+                y10[cc] = pd.Series({pd.Timestamp(k): float(v) for k, v in r if v not in ("", ".")})
+            except RuntimeError:
+                # FRED refuses this network at times; the monthly 10y file only feeds the
+                # model-curve diagnostics, so keep the previous file rather than fail.
+                skip_fred = True
+                print("FRED unavailable - keeping the previous y10_monthly.csv", flush=True)
         print(cc, len(fx.get(c.ccy, [])), len(pol[cc]), len(y10.get(cc, [])), flush=True)
     pd.DataFrame(fx).sort_index().round(8).to_csv(OUT / "fx_daily.csv", index_label="date")
     pd.DataFrame(pol).sort_index().to_csv(OUT / "policy_daily.csv", index_label="date")
-    pd.DataFrame(y10).sort_index().to_csv(OUT / "y10_monthly.csv", index_label="date")
+    if not skip_fred:
+        pd.DataFrame(y10).sort_index().to_csv(OUT / "y10_monthly.csv", index_label="date")
+
+
+def ecb_extend() -> None:
+    """Carry fx_daily.csv past BIS's last day with ECB reference rates.
+
+    BIS publishes daily FX with a lag of a week or so. For the days after its
+    last row, each currency's USD value is chain-linked to BIS's last value
+    using the ECB cross (USD per EUR / currency per EUR). CLP and COP are not
+    in the ECB set and are carried flat. The spliced dates are listed in
+    fx_daily_tail.json; the next BIS run overwrites them with BIS values.
+    """
+    path = OUT / "fx_daily.csv"
+    fx = pd.read_csv(path, index_col=0, parse_dates=True)
+    last = fx.index[-1]
+    t = get("https://data-api.ecb.europa.eu/service/data/EXR/D..EUR.SP00.A"
+            f"?startPeriod={(last - pd.Timedelta(days=10)).date()}&format=csvdata")
+    rows = list(csv.DictReader(io.StringIO(t)))
+    e = pd.DataFrame([(r["TIME_PERIOD"], r["CURRENCY"], float(r["OBS_VALUE"])) for r in rows
+                      if r.get("OBS_VALUE") not in (None, "", "NaN")], columns=["d", "c", "v"])
+    e = e.pivot(index="d", columns="c", values="v")
+    e.index = pd.to_datetime(e.index)
+    usd = e["USD"]
+    per_usd = pd.DataFrame({c: usd / e[c] for c in fx.columns if c in e.columns})   # USD per unit
+    per_usd["EUR"] = usd
+    if last not in per_usd.index or per_usd.index[-1] <= last:
+        print("ECB has nothing after", last.date()); return
+    new = per_usd.loc[per_usd.index > last]
+    rel = new / per_usd.loc[last]
+    ext = rel.mul(fx.ffill().loc[last][rel.columns], axis=1).reindex(columns=fx.columns)
+    ext = ext.fillna(fx.ffill().loc[last])               # CLP, COP: flat
+    out = pd.concat([fx, ext]).round(8)
+    out.to_csv(path, index_label="date")
+    (OUT / "fx_daily_tail.json").write_text(json.dumps({
+        "bis_last": str(last.date()), "ecb_spliced": [str(d.date()) for d in ext.index],
+        "flat": [c for c in fx.columns if c not in per_usd.columns]}, indent=1))
+    print("ECB splice", ext.index[0].date(), "->", ext.index[-1].date())
 
 
 if __name__ == "__main__":
-    main()
+    if "--ecb-only" not in sys.argv:
+        main()
+    ecb_extend()

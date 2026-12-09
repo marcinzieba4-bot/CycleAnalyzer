@@ -1,0 +1,447 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CycleCarry — Strategy — ZembiHF</title><meta name="description" content="CycleCarry, a Discretionary AI strategy on ZembiHF: CycleCarry — Strategy.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--panel:#fbfbf8;--ink:#12122a;--ink2:#565b78;--faint:#8b90ab;--line:#e5e5ee;
+--gold:#9a6f12;--gold2:#c9a961;--fx:#2a78d6;--cv:#1baf7a;--pos:#15803d;--neg:#dc2626;--warn:#b45309;
+--sans:'Inter',system-ui,-apple-system,sans-serif;--serif:'Playfair Display',Georgia,serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--sans);line-height:1.55;margin:0;font-size:15px;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:22px max(16px,env(safe-area-inset-left,0px)) 56px}
+.topnav{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+.topnav .in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.topnav a{color:var(--ink2);text-decoration:none;font-size:13.5px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid transparent}
+.topnav a:hover{border-color:var(--line);color:var(--ink)}
+.topnav a.on{background:var(--gold);color:#fff}
+.topnav .brand{font-family:var(--serif);font-weight:700;font-size:16px;color:var(--ink);padding:0;margin-right:6px}
+.topnav .brand span{color:var(--gold)}
+html.embedded .topnav{display:none}
+html.embedded .wrap{max-width:none;padding:6px 0 40px}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h1{font-family:var(--serif);font-size:30px;font-weight:700}
+h2{font-family:var(--serif);font-size:22px;font-weight:700;margin:40px 0 6px}
+h3{font-size:15px;font-weight:700;margin:22px 0 8px}
+p{margin:8px 0;max-width:78ch}
+.eyebrow{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.eyebrow:before{content:"";width:22px;height:1px;background:var(--gold)}
+.sub{color:var(--ink2);font-size:14px}
+.note{color:var(--faint);font-size:12.5px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.tile .k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.tile .v{font-family:var(--serif);font-size:25px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.tile .s{font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;min-width:0}
+.action{border:1px solid var(--gold2);background:linear-gradient(180deg,#fffdf6,#fff);border-radius:12px;padding:16px 18px;margin:18px 0}
+.action h3{margin:0 0 8px;font-family:var(--serif);font-size:18px}
+.action ul{margin:0;padding-left:18px}.action li{margin:6px 0;max-width:none}
+.chart{position:relative;height:300px;max-width:100%}.chart.sm{height:230px}.chart.xs{height:200px}
+.tscroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;background:#fff;position:sticky;top:0}
+td.l,th.l{text-align:left}
+tr.hl td{background:#fffaeb}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.muted{color:var(--faint)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);color:var(--ink2);background:#fff;white-space:nowrap}
+.pill.on{color:var(--pos);border-color:var(--pos);background:#f0fdf4}
+.pill.off{color:var(--neg);border-color:#f3b4b4;background:#fef2f2}
+.pill.warn{color:var(--warn);border-color:#f5cf8e;background:#fffbeb}
+.pill.gold{color:var(--gold);border-color:var(--gold2);background:#fffdf6}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+details{margin:8px 0}summary{cursor:pointer;color:var(--gold);font-weight:600;font-size:13.5px}
+.bar{height:8px;border-radius:4px;background:var(--line);position:relative;min-width:80px}
+.bar>b{position:absolute;top:0;bottom:0;border-radius:4px}
+.doc{max-width:820px}
+.doc h1{font-size:34px;margin-bottom:6px}.doc h2{margin-top:34px}.doc h3{font-size:16px}
+.doc table{margin:12px 0 16px;font-size:13px}.doc td,.doc th{white-space:normal}
+.doc ol,.doc ul{padding-left:22px}.doc li{margin:5px 0;max-width:78ch}
+.doc code{font-family:var(--mono);font-size:12.5px;background:#f6f6f9;border-radius:4px;padding:1px 4px}
+.doc pre{background:#f6f6f9;border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto}
+.doc pre code{background:none;padding:0}
+.doc blockquote{border-left:3px solid var(--gold2);margin:12px 0;padding:4px 14px;color:var(--ink2)}
+input.filter{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px;max-width:100%}
+.dl a{color:var(--gold);font-weight:600;text-decoration:none;margin-right:14px;font-size:13.5px}
+.heat td{font-size:12px;min-width:44px}
+footer.pg{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:var(--faint);font-size:12px}
+@media (max-width:640px){h1{font-size:24px}h2{font-size:19px}.tile .v{font-size:21px}.chart{height:240px}}
+</style><script>
+(function(){
+  var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
+  if(inFrame)document.documentElement.classList.add('embedded');
+  function post(){if(!inFrame)return;try{parent.postMessage({daiHeight:document.documentElement.scrollHeight,daiPage:location.pathname},location.origin)}catch(e){}}
+  window.addEventListener('load',post);
+  document.addEventListener('DOMContentLoaded',function(){
+    if(window.ResizeObserver){new ResizeObserver(post).observe(document.body)}else{setInterval(post,1000)}
+    post();
+  });
+  document.addEventListener('toggle',post,true);
+})();
+</script></head><body>
+<nav class="topnav"><div class="in"><a class="brand" href="/discretionary-ai/#cyclecarry/strategy">ZembiHF <span>·</span> CycleCarry</a><a href="/discretionary-ai/cyclecarry/now/index.html" class="">What is on now</a><a href="/discretionary-ai/cyclecarry/strategy/index.html" class="on">Strategy</a><a href="/discretionary-ai/cyclecarry/backtest/index.html" class="">Backtest</a><a href="/discretionary-ai/cyclecarry/trades/index.html" class="">Trades</a><a href="/discretionary-ai/">All strategies</a></div></nav>
+<div class="wrap"><div class="doc"><div class="eyebrow">Strategy document</div><h1>CycleCarry</h1>
+<p><strong>FX carry-to-risk crosses and government-curve calls, driven by the AI-written Cycle Monitor.</strong></p>
+<p><em>Strategy document v1.0 · 9 December 2026 · backtest figures through November 2026. The
+rulebook and full evidence are in STRATEGY.md in the CycleAnalyzer repository. Model output, not investment
+advice.</em></p>
+<h2>1. Summary</h2>
+<ul>
+<li><strong>What it trades.</strong> Two books on the same signal source.<ul>
+<li><strong>FX book (65% of risk):</strong> long the best carry-to-risk currencies against the worst. There
+are three crosses per fortnight, held for months.</li>
+<li><strong>Curve book (35% of risk):</strong> 2s10s steepeners and flatteners in 13 government bond markets.</li>
+</ul>
+</li>
+<li><strong>Where the ideas come from.</strong> The <em>Cycle Monitor</em> is AI-written macro research published every
+    second Sunday on 24 economies. It covers each economy's growth/inflation clock, policy rates,
+    inflation gaps, real exchange rates and yield curves. Each edition scores every currency on five
+    engines and gives every curve stretch a context verdict. CycleCarry takes those scores and
+    verdicts as its inputs.</li>
+<li>
+<p><strong>What makes it a strategy, not a reading list:</strong></p>
+<ul>
+<li>fixed selection rules</li>
+<li>equal-risk sizing</li>
+<li>minimum and maximum holding periods</li>
+<li>a catastrophe stop</li>
+<li>a dollar filter that stands the FX book aside during dollar squeezes</li>
+</ul>
+<p>Every rule was chosen on 2008–18 and checked on 2019–26.</p>
+</li>
+<li>
+<p><strong>Backtest, 2008–2026, after costs, at 7.5% volatility:</strong></p>
+</li>
+</ul>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Return / yr</th>
+<th>Volatility</th>
+<th>Sharpe</th>
+<th>Sortino</th>
+<th>Max drawdown</th>
+<th>Positive years</th>
+<th>Worst year</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CycleCarry (65 / 35)</strong></td>
+<td><strong>8.1%</strong></td>
+<td><strong>7.5%</strong></td>
+<td><strong>1.08</strong></td>
+<td><strong>2.02</strong></td>
+<td><strong>−9.5%</strong></td>
+<td><strong>18 / 19</strong></td>
+<td><strong>−4.2% (2020)</strong></td>
+</tr>
+<tr>
+<td>2008–18 (rules chosen here)</td>
+<td>6.8%</td>
+<td>7.0%</td>
+<td>0.97</td>
+<td>2.11</td>
+<td>−6.9%</td>
+<td>11 / 11</td>
+<td>+0.6%</td>
+</tr>
+<tr>
+<td>2019–26 (out of sample)</td>
+<td>9.9%</td>
+<td>8.1%</td>
+<td>1.22</td>
+<td>1.98</td>
+<td>−9.5%</td>
+<td>7 / 8</td>
+<td>−4.2%</td>
+</tr>
+<tr>
+<td>FX book alone (10% vol)</td>
+<td>9.9%</td>
+<td>10.5%</td>
+<td>0.94</td>
+<td>1.60</td>
+<td>−17.9%</td>
+<td>15 / 19</td>
+<td>−5.1%</td>
+</tr>
+<tr>
+<td>Curve book alone (10% vol)</td>
+<td>4.8%</td>
+<td>13.8%</td>
+<td>0.35</td>
+<td>0.45</td>
+<td>−44.3%</td>
+<td>14 / 19</td>
+<td>−5.1%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Monthly figures:</p>
+<ul>
+<li><strong>Distribution:</strong> 60% of months positive, longest drawdown 13 months.</li>
+<li><strong>Tail:</strong> 95% monthly VaR −2.4%, expected shortfall −3.6%, worst month −5.4% (August 2019).</li>
+<li><strong>Diversification:</strong> the two books' monthly correlation is −0.21.</li>
+</ul>
+<h2>2. The signal source</h2>
+<p>The Cycle Monitor is produced by an AI analyst every second Sunday.</p>
+<ul>
+<li><strong>Inputs:</strong><ul>
+<li>BIS policy rates, CPI and real effective exchange rates</li>
+<li>OECD leading indicators</li>
+<li>official bond yields</li>
+<li>each central bank's decisions and statements, cited to source</li>
+</ul>
+</li>
+<li><strong>What it publishes:</strong><ul>
+<li>a phase and heading for each economy's cycle</li>
+<li>the distance to an inflation fight</li>
+<li>an FX scorecard</li>
+<li>curve calls with a context verdict (<em>setup</em>, <em>early turn</em>, <em>trend intact</em>, <em>watch</em>, <em>late</em>)</li>
+<li>five plays in prose</li>
+</ul>
+</li>
+</ul>
+<p>CycleCarry uses only three of those outputs:</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FX engines: carry, valuation, policy momentum, credibility penalty (and the cycle engine, which is <strong>removed</strong>)</td>
+<td>ranking currencies</td>
+</tr>
+<tr>
+<td>Curve calls with their context verdict</td>
+<td>choosing curve trades</td>
+</tr>
+<tr>
+<td>Nothing else (the clock is not used to pick currencies)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The history:</strong></p>
+<ul>
+<li><strong>495 editions</strong>, 6 January 2008 to 6 December 2026.</li>
+<li><strong>Editions to 13 September 2026</strong> were rebuilt point-in-time from data and central-bank
+    announcements available on each date.</li>
+<li><strong>From 27 September 2026</strong>, the editions are the ones published live on the site. Their FX
+    scores are read from the published FX scorecard chart, and their curve verdicts from the
+    published tables.</li>
+</ul>
+<h2>3. Rules</h2>
+<h3>FX book: carry-to-risk crosses (every edition)</h3>
+<ol start="0">
+<li><strong>Dollar filter.</strong> If the dollar rose more than <strong>3% over the last 63 business days</strong> against an
+    equal-weighted basket of the 23 currencies, open no new tranche this fortnight. Open positions
+    are managed as usual.</li>
+<li><strong>Score</strong> each currency: the edition's total score <strong>minus its cycle engine</strong>, divided by the
+    currency's 63-day volatility against USD (floor 4%). Currencies with a credibility penalty of −1
+    or worse are excluded from both sides.</li>
+<li><strong>Select</strong> three crosses. Take the six highest and six lowest scores and pair them greedily by
+    the widest gap, using each currency once.</li>
+<li><strong>Size</strong> each cross to equal risk: notional = 10% ÷ the cross's 63-day volatility, per tranche
+    of 1/(3 × 12.6). A new tranche each fortnight builds the book up over about six months.</li>
+<li><strong>Hold</strong><ul>
+<li><strong>Minimum:</strong> three months (63 business days).</li>
+<li><strong>After that:</strong> close at the first edition where the long leg has left the top six or the
+ short leg the bottom six.</li>
+<li><strong>Maximum:</strong> twelve months.</li>
+</ul>
+</li>
+<li><strong>Stop.</strong> Catastrophe stop only: close when the cross is down two quarterly sigmas (2 × vol ×
+    √¼, about −6% to −13%). No tight or trailing stops.</li>
+<li><strong>Instruments.</strong> 3-month FX forwards (non-deliverable forwards where needed), rolled.</li>
+</ol>
+<h3>Curve book: 2s10s calls on real government yields (every edition)</h3>
+<ol>
+<li>Take a curve call when its context verdict is <strong>SETUP</strong> or <strong>EARLY TURN</strong> and it is not neutral.</li>
+<li>Trade only in the 13 markets with official daily 2-year and 10-year yields: the US, euro area,
+    Japan, UK, Canada, Australia, Switzerland, Sweden, Norway, Hungary, Poland, Mexico and Chile.
+    Calls in Czechia, South Africa, Korea and New Zealand are not traded.</li>
+<li>Express each call as a DV01-neutral 2s10s steepener or flattener, entered on the Monday after
+    the edition. Size it to 1 ÷ the spread's monthly volatility (floor 10bp).</li>
+<li>Hold six months. Stop out if the real spread moves 75bp against the call.</li>
+</ol>
+<h3>Portfolio</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Risk split</td>
+<td>65% FX book, 35% curve book (chosen on 2008–18; 60–70% FX all give the same Sharpe)</td>
+</tr>
+<tr>
+<td>Volatility target</td>
+<td>10% for each book: FX re-levered at every edition on 63-day realized volatility (leverage cap 4); curve book scaled monthly on its expanding-window volatility</td>
+</tr>
+<tr>
+<td>Expected portfolio volatility</td>
+<td>about 7.5%</td>
+</tr>
+<tr>
+<td>Costs in the backtest</td>
+<td>FX 3 / 6 / 10bp one-way (G10 / CEE / other EM) plus quarterly rolls; curves 1bp (G10) or 3bp (EM) per side</td>
+</tr>
+<tr>
+<td>Calendar</td>
+<td>Signals every second Sunday; trades on the following Monday; stops checked daily</td>
+</tr>
+</tbody>
+</table></div>
+<h2>4. Operating procedure (every second Sunday)</h2>
+<ol>
+<li>Publish the edition (weekly job), then run <code>strategy_live_editions.py</code> and <code>strategy_live.py</code>.</li>
+<li><strong>Dollar filter:</strong> if it is on, open no FX tranche; otherwise open the three crosses printed in
+    <em>What is on now</em>.</li>
+<li><strong>Exit test:</strong> close every FX cross past three months whose long leg is out of the top six or
+    whose short leg is out of the bottom six. Close anything at twelve months.</li>
+<li><strong>Curve calls:</strong> open the SETUP / EARLY TURN calls in the 13 markets for six months.</li>
+<li><strong>Daily:</strong> check catastrophe stops (FX) and the 75bp stop (curves).</li>
+</ol>
+<h2>5. Trade statistics</h2>
+<p><strong>FX book:</strong> 1,113 trades in 495 editions. The dollar filter skipped 124 editions.</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Trades</th>
+<th>Average</th>
+<th>Winners</th>
+<th>Average hold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2008–18</td>
+<td>612</td>
+<td>+3.6%</td>
+<td>71%</td>
+<td>158 days</td>
+</tr>
+<tr>
+<td>2019–26</td>
+<td>501</td>
+<td>+4.1%</td>
+<td>72%</td>
+<td>131 days</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>Exit</th>
+<th>Trades</th>
+<th>Average</th>
+<th>Winners</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signal faded</td>
+<td>649</td>
+<td>+4.8%</td>
+<td>79%</td>
+</tr>
+<tr>
+<td>Twelve-month maximum</td>
+<td>284</td>
+<td>+8.7%</td>
+<td>90%</td>
+</tr>
+<tr>
+<td>Catastrophe stop</td>
+<td>150</td>
+<td>−9.9%</td>
+<td>0%</td>
+</tr>
+<tr>
+<td>Still open (December 2026)</td>
+<td>30</td>
+<td>+6.0%</td>
+<td>87%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Curve book:</strong> 598 calls on real 2s10s.</p>
+<ul>
+<li><strong>Returns:</strong> +14bp a call in 2008–18 and +10bp in 2019–26, including carry, before costs.</li>
+<li><strong>Hit rate:</strong> 55% and 59% winners.</li>
+<li><strong>Best markets:</strong> the US (+33bp, 90% winners), Mexico (+66bp), Hungary (+30bp) and Canada (+26bp).</li>
+<li><strong>Japan never worked.</strong> It stays in, because removing it would be hindsight.</li>
+</ul>
+<h2>6. Why these rules</h2>
+<ul>
+<li><strong>Carry is the edge; the clock is not.</strong><ul>
+<li>The carry engine predicts currency returns in both periods: rank IC +0.08 / +0.18 at 3 months.</li>
+<li>The cycle engine is slightly contrarian. Removing it is worth more than any other change.</li>
+</ul>
+</li>
+<li><strong>Vol-scaling matters.</strong> Raw carry over-weights BRL, the most frequent published long, which
+    lost money on average. Low-volatility carry (INR, IDR, CNY) against good funders did best.</li>
+<li><strong>Hold for months.</strong> Fortnightly churn costs more than it earns. Three to twelve months with a
+    signal-persistence exit is best in both periods.</li>
+<li><strong>No tight stops.</strong> Every fixed or trailing stop lowered the Sharpe ratio. Carry crosses recover
+    after sell-offs, so a tight stop sells the low. The wide catastrophe stop helps only because it
+    cuts the rare collapse.</li>
+<li><strong>One filter survived.</strong> Of 26 momentum and regime filters, only the dollar filter improved both
+    periods. It is robust from 1 to 6 months and from 1% to 5%. A rising dollar is tightening global
+    funding, when emerging-market carry pays least.</li>
+<li><strong>Grids, pyramids and averaging down were all rejected.</strong> None of 24 position-management variants
+    beat constant size in both periods.</li>
+<li><strong>The curve book earns its place in the mix.</strong> Alone it is weak, but it gains in the risk-off
+    spells when carry loses. In March 2020 the FX book lost 10.2% while the curve book made 25.6%.
+    At the same volatility as FX alone, the mix returns 11.3% a year against 9.8%, with a −13.4%
+    drawdown against −17.9%.</li>
+<li><strong>No filter on the curve book.</strong> Applying the dollar filter there hurt 2008–18. None of the
+    curve-specific filters held in both periods.</li>
+</ul>
+<h2>7. Risks and limitations</h2>
+<ul>
+<li><strong>Carry crashes.</strong> The FX book is long emerging-market carry and loses in funding squeezes.<ul>
+<li>The dollar filter reduces exposure to these episodes but does not hedge them.</li>
+<li>The catastrophe stop caps single crosses, not the book.</li>
+<li>The worst year was 2020 (−4.2% for the mix, −5.1% for FX).</li>
+</ul>
+</li>
+<li><strong>Concentration.</strong> Tranches pile up in the same currencies; today the book is long IDR and INR
+    and short PLN. Sizes are per tranche, and nothing is added on top.</li>
+<li><strong>Carry proxy.</strong> FX carry is modelled from policy-rate differentials. Forward-implied yields
+    differ, most for NDF currencies (BRL, INR, IDR, CNY, KRW, COP, CLP).</li>
+<li><strong>Prices.</strong> FX P&amp;L uses BIS daily rates (ECB reference rates for the last few days before BIS
+    publishes), not executable quotes.</li>
+<li><strong>Curves on official yields.</strong> Curve P&amp;L uses official daily yields: fitted zero curves for the
+    UK, euro area, Norway, Switzerland and Hungary; benchmark bonds elsewhere. Roll-down is excluded.</li>
+<li><strong>Live reading of the FX scores.</strong> Since 27 September 2026 the FX scores are read from each
+    page's chart, to about ±0.02. This matters only for a currency within that distance of the
+    top-six / bottom-six line.</li>
+<li><strong>Overfitting.</strong> Rules were selected on 2008–18 only. The rule families are standard and few,
+    and every neighbouring setting also works.</li>
+</ul>
+<h2>8. Reproduce</h2>
+<pre><code class="language-bash">python scripts/strategy_market.py            # BIS daily FX + policy (ECB reference rates for the newest days)
+python scripts/strategy_yields_update.py     # newest US / euro area / Canada 2y and 10y
+python scripts/strategy_live_editions.py     # read the live-published editions
+python scripts/strategy_curves_real.py       # curve book on real 2s10s and the 65/35 mix
+python scripts/strategy_live.py              # positions, performance, signals -&gt; data/strategy/live/state.json
+python scripts/site_discretionary.py --deploy   # zembihf.xyz/discretionary-ai/
+</code></pre></div>
+<footer class="pg">CycleCarry is model output from AI-written research, tracked on paper; it is not investment advice. Past and simulated performance is not indicative of future results.</footer>
+</div></body></html>

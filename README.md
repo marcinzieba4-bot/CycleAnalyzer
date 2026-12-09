@@ -12,6 +12,12 @@ trade the editions' ideas, how long to hold, and which stops to use. It was back
 465 point-in-time editions 2008–2026 (`scripts/strategy_*.py`; designed on 2008–18, checked on
 2019–26). Daily signals: `python scripts/strategy_backtest.py --live`.
 
+**Live strategy — CycleCarry:** [`reports/strategy/CYCLECARRY.md`](reports/strategy/CYCLECARRY.md)
+is the strategy document for the best mix: 65% FX carry with a dollar filter, 35% real-2s10s curve calls.
+Its live book (signals, positions, YTD/QTD/MTD) is published at
+[zembihf.xyz/discretionary-ai/](https://zembihf.xyz/discretionary-ai/). To refresh it after each edition, run:
+`strategy_live_editions.py` → `strategy_live.py` → `site_discretionary.py --deploy`.
+
 ## The idea
 
 A business cycle is treated as a rotation in a two-dimensional phase space:

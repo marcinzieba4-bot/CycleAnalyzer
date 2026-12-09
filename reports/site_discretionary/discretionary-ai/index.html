@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en" class="__variable_f367f3 __variable_0a80b4"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" href="/_next/static/media/e4af272ccee01ff0-s.p.woff2" as="font" crossorigin="" type="font/woff2"/><link rel="preload" href="/_next/static/media/eaead17c7dbfcd5d-s.p.woff2" as="font" crossorigin="" type="font/woff2"/><link rel="stylesheet" href="/_next/static/css/9581c49e3fda8401.css" data-precedence="next"/><title>Discretionary AI Strategies — ZembiHF</title><meta name="description" content="Discretionary AI strategies on ZembiHF: AI-written research turned into positions with stated rules, with live signals, positions and performance."/><meta name="keywords" content="crypto,on-chain analysis,DeFi,blockchain research,wallet intelligence"/><meta name="next-size-adjust"/></head>
+<body class="font-sans bg-vr-bg text-vr-text antialiased">
+<header class="fixed top-0 left-0 right-0 z-50 border-b border-vr-border bg-vr-bg/90 backdrop-blur-md"><div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between"><a class="flex items-center gap-3 group shrink-0" href="/"><svg width="34" height="34" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="animate-pulse-glow" role="img" aria-label="ZembiHF"><defs><linearGradient id="zFace" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#ffffff"></stop><stop offset="100%" stop-color="#f4efe2"></stop></linearGradient><linearGradient id="zRing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c9a961"></stop><stop offset="55%" stop-color="#9a6f12"></stop><stop offset="100%" stop-color="#6f4f0c"></stop></linearGradient><linearGradient id="zSignal" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#b8862a"></stop><stop offset="100%" stop-color="#9a6f12"></stop></linearGradient></defs><circle cx="50" cy="50" r="45" fill="url(#zFace)" stroke="url(#zRing)" stroke-width="5"></circle><circle cx="50" cy="50" r="39.5" fill="none" stroke="#9a6f12" stroke-width="1" opacity="0.22"></circle><path d="M26 68 L40 55 L50 62 L74 33" stroke="url(#zSignal)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.42"></path><path d="M33 34 H67 L33 66 H67" stroke="#12122a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><circle cx="74" cy="33" r="5.5" fill="#9a6f12" stroke="url(#zFace)" stroke-width="2"></circle></svg><span class="font-sans text-[17px] font-bold tracking-tight text-vr-text group-hover:text-vr-gold transition-colors duration-200">ZembiHF</span></a><nav class="hidden md:flex items-center gap-2"><a class="px-4 py-1 leading-tight text-center rounded-full text-sm font-medium border transition-colors border-vr-border text-vr-muted hover:border-vr-gold hover:text-vr-gold" href="/strategies/">Systematic<br/>Strategies</a><a class="zhf-ai-tab px-4 py-1 leading-tight rounded-full text-sm font-semibold border is-active" href="/discretionary-ai/"><svg class="zhf-ai-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12.7 6.4 17.6 11.3 24 12 17.6 12.7 12.7 17.6 12 24 11.3 17.6 6.4 12.7 0 12 6.4 11.3 11.3 6.4 12 0Z" fill="currentColor"></path></svg><span class="zhf-ai-label">Discretionary AI<br/>Strategies</span></a><a class="px-4 py-2 rounded-full text-sm font-medium border transition-colors border-vr-border text-vr-muted hover:border-vr-gold hover:text-vr-gold" href="/research/">Research</a></nav><div class="md:hidden flex items-center gap-3"><button class="text-vr-muted p-1" aria-label="Open menu" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg></button></div></div></header>
+<main class="relative z-10 min-h-screen">
+<style>
+.dai-bar{position:sticky;top:64px;z-index:40;border-bottom:1px solid #e5e5ee;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dai-bar .in{max-width:80rem;margin:0 auto;padding:14px 24px;display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.dai-grp{display:flex;flex-direction:column;align-items:center}
+.dai-grp>span{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#8b90ab;margin-bottom:8px}
+.dai-grp>div{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dai-pill{font:inherit;font-size:13px;font-weight:500;padding:6px 14px;border-radius:999px;border:1px solid transparent;color:#565b78;background:none;cursor:pointer;white-space:nowrap}
+.dai-pill:hover{border-color:#e5e5ee;color:#12122a}
+.dai-pill.on{background:#9a6f12;border-color:#9a6f12;color:#fff}
+.dai-pill.soon{color:#b9bccd;cursor:default}.dai-pill.soon:hover{border-color:transparent;color:#b9bccd}
+.dai-cards{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));margin-top:8px}
+@media (max-width:420px){.dai-cards{grid-template-columns:1fr}}
+.dai-card{border:1px solid #e5e5ee;border-radius:16px;background:#fff;padding:22px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.dai-card.ghost{border-style:dashed;background:#fbfbf8;color:#8b90ab;justify-content:center;align-items:flex-start;align-self:start;min-height:220px}
+.dai-chips{display:flex;gap:6px;flex-wrap:wrap}
+.dai-chip{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 9px;border-radius:999px;border:1px solid #e5e5ee;color:#565b78;background:#fff}
+.dai-chip.gold{color:#9a6f12;border-color:#c9a961;background:#fffdf6}
+.dai-chip.live{color:#15803d;border-color:#86efac;background:#f0fdf4}
+.dai-card h3{font-family:var(--font-playfair),Georgia,serif;font-size:26px;font-weight:700;color:#12122a;margin:0}
+.dai-card p{color:#565b78;font-size:14.5px;line-height:1.55;margin:0}
+.dai-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dai-stat{border:1px solid #efeff4;border-radius:10px;padding:8px 10px;background:#fbfbf8;min-width:0}
+.dai-stat b{display:block;font-family:var(--font-playfair),Georgia,serif;font-size:19px;color:#12122a;font-variant-numeric:tabular-nums}
+.dai-stat span{font-size:10.5px;color:#8b90ab;text-transform:uppercase;letter-spacing:.05em}
+.dai-sig{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:#565b78;background:#fffdf6;border:1px solid #f1e5c4;border-radius:10px;padding:9px 11px}
+.dai-sig i{width:7px;height:7px;border-radius:50%;background:#9a6f12;flex:none;margin-top:7px}
+.dai-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.dai-links a{font-size:13px;font-weight:600;padding:7px 13px;border-radius:999px;border:1px solid #e5e5ee;color:#12122a;text-decoration:none}
+.dai-links a:first-child{background:#9a6f12;border-color:#9a6f12;color:#fff}
+.dai-links a:hover{border-color:#9a6f12}
+.dai-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #e5e5ee;margin:26px 0 0;padding-bottom:0}
+.dai-tabs a{font-size:14px;font-weight:600;color:#565b78;text-decoration:none;padding:10px 14px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.dai-tabs a.on{color:#9a6f12;border-bottom-color:#9a6f12}
+.dai-frame{width:100%;height:1600px;border:0;display:block;background:#fff;margin-top:8px}
+.dai-how{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:28px 0 8px}
+.dai-how div{border-left:2px solid #c9a961;padding:2px 12px}
+.dai-how b{display:block;color:#12122a;font-size:14px}.dai-how span{color:#565b78;font-size:13px}
+.dai-cmp{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.dai-cmp th,.dai-cmp td{padding:9px 10px;border-bottom:1px solid #e5e5ee;text-align:right;white-space:nowrap}
+.dai-cmp th:first-child,.dai-cmp td:first-child{text-align:left}
+.dai-cmp th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8b90ab;font-weight:600}
+.dai-pos{color:#15803d}.dai-neg{color:#dc2626}
+</style>
+<div class="pt-16">
+<div class="dai-bar" id="dai-bar"></div>
+<div class="max-w-7xl mx-auto px-6 pt-12 pb-24" id="dai-anchor">
+<template id="dai-intro"><div class="mb-12"><div class="flex items-center gap-2 mb-4"><span class="w-6 h-px bg-vr-gold"></span>
+<span class="text-vr-gold text-xs font-semibold tracking-widest uppercase">Discretionary AI</span></div>
+<h1 class="font-serif text-4xl md:text-5xl font-bold text-vr-text mb-4">Discretionary AI Strategies</h1>
+<p class="text-vr-muted text-lg leading-relaxed max-w-3xl">Strategies built on AI-written research. An AI analyst reads the macro data, central-bank decisions, company filings and news, and publishes its views; each strategy here turns those views into positions with stated sizing, holding and risk rules, and shows what it holds now. Purely rule-based strategies stay under <a href="/strategies/" class="text-vr-gold">Systematic Strategies</a>.</p>
+<div class="dai-how"><div><b>What is on now</b><span>current signals, open positions, MTD / QTD / YTD and since-entry P&amp;L, the indicators being watched</span></div>
+<div><b>Strategy</b><span>the strategy document: signal source, rules, sizing, risk</span></div>
+<div><b>Backtest</b><span>history, risk statistics, calendar returns, alternatives tested</span></div>
+<div><b>Trades</b><span>every trade, open and closed, with downloads</span></div></div></div></template>
+<div id="dai-view"><div class="mb-12"><div class="flex items-center gap-2 mb-4"><span class="w-6 h-px bg-vr-gold"></span>
+<span class="text-vr-gold text-xs font-semibold tracking-widest uppercase">Discretionary AI</span></div>
+<h1 class="font-serif text-4xl md:text-5xl font-bold text-vr-text mb-4">Discretionary AI Strategies</h1>
+<p class="text-vr-muted text-lg leading-relaxed max-w-3xl">Strategies built on AI-written research. An AI analyst reads the macro data, central-bank decisions, company filings and news, and publishes its views; each strategy here turns those views into positions with stated sizing, holding and risk rules, and shows what it holds now. Purely rule-based strategies stay under <a href="/strategies/" class="text-vr-gold">Systematic Strategies</a>.</p>
+<div class="dai-how"><div><b>What is on now</b><span>current signals, open positions, MTD / QTD / YTD and since-entry P&amp;L, the indicators being watched</span></div>
+<div><b>Strategy</b><span>the strategy document: signal source, rules, sizing, risk</span></div>
+<div><b>Backtest</b><span>history, risk statistics, calendar returns, alternatives tested</span></div>
+<div><b>Trades</b><span>every trade, open and closed, with downloads</span></div></div></div><noscript><p class="text-vr-muted">Strategies: <a class="text-vr-gold" href="/discretionary-ai/cyclecarry/now/index.html">CycleCarry</a></p></noscript></div>
+</div></div>
+<script>window.__DAI__={"strategies":[{"id":"cyclecarry","name":"CycleCarry","group":"Macro","eyebrow":"Macro \u00b7 FX & rates","tagline":"Long the best carry-to-risk currencies against the worst, plus 2s10s curve calls in 13 bond markets \u2014 all taken from the AI-written Cycle Monitor and run with fixed sizing, holding and stop rules.","assets":["FX forwards","Government curves"],"horizon":"3\u201312 months","rebalance":"Every second Sunday","status":"Paper-tracked","live_since":"2026-09-27","asof":"2026-12-08","stats":[{"label":"YTD","value":18.38,"unit":"%"},{"label":"Since live signals","value":1.39,"unit":"%"},{"label":"Backtest Sharpe","value":1.08,"unit":""},{"label":"Max drawdown","value":-9.5,"unit":"%"}],"compare":{"ytd":18.38,"since_live":1.39,"ann":8.1,"vol":7.5,"sharpe":1.08,"maxdd":-9.5},"signal":"Dollar filter on: no new FX tranche. 30 tranches open \u2014 long BRL, IDR, INR, ZAR / short CHF, PLN, SEK, THB; curve book flat.","signal_asof":"2026-12-06","tabs":[{"id":"now","label":"What is on now","url":"/discretionary-ai/cyclecarry/now/index.html"},{"id":"strategy","label":"Strategy","url":"/discretionary-ai/cyclecarry/strategy/index.html"},{"id":"backtest","label":"Backtest","url":"/discretionary-ai/cyclecarry/backtest/index.html"},{"id":"trades","label":"Trades","url":"/discretionary-ai/cyclecarry/trades/index.html"}],"feed":"/data/discretionary-ai/cyclecarry.json","research":"/research/cycle/latest.html","updated":"2026-12-09T09:48Z"}],"updated":"2026-12-09T09:48Z"};</script>
+<script>
+(function(){
+  var REG='/data/discretionary-ai/registry.json', reg=window.__DAI__||{strategies:[]};
+  var M='−';
+  function fmt(v,u,nd){if(v===null||v===undefined)return '—';nd=(nd===undefined)?(u==='%'?1:2):nd;var s=Math.abs(v).toFixed(nd)+(u||'');return (u==='%'&&v>0?'+':'')+(v<0?M:'')+s}
+  function cl(v){return v>0?'dai-pos':(v<0?'dai-neg':'')}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  var MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function day(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?(+m[3])+' '+MO[+m[2]-1]+' '+m[1]:s}
+  function card(s){
+    var st=s.stats.map(function(x){return '<div class="dai-stat"><b class="'+(x.unit==='%'?cl(x.value):'')+'">'+fmt(x.value,x.unit)+'</b><span>'+esc(x.label)+'</span></div>'}).join('');
+    var links=s.tabs.map(function(t){return '<a href="#'+s.id+'/'+t.id+'">'+esc(t.label)+'</a>'}).join('');
+    return '<article class="dai-card card-hover"><div class="dai-chips"><span class="dai-chip gold">'+esc(s.eyebrow)+'</span><span class="dai-chip live">'+esc(s.status)+' · signals live since '+day(s.live_since)+'</span></div>'+
+      '<h3>'+esc(s.name)+'</h3><p>'+esc(s.tagline)+'</p><div class="dai-chips">'+s.assets.map(function(a){return '<span class="dai-chip">'+esc(a)+'</span>'}).join('')+
+      '<span class="dai-chip">Hold '+esc(s.horizon)+'</span><span class="dai-chip">'+esc(s.rebalance)+'</span></div><div class="dai-stats">'+st+'</div>'+
+      '<div class="dai-sig"><i></i><span>'+esc(s.signal)+' <span style="color:#8b90ab">· edition of '+day(s.signal_asof)+'</span></span></div><div class="dai-links">'+links+'</div></article>';
+  }
+  function groups(){var g={},o=[];reg.strategies.forEach(function(s){if(!g[s.group]){g[s.group]=[];o.push(s.group)}g[s.group].push(s)});return o.map(function(k){return[k,g[k]]})}
+  function bar(cur){
+    var h=groups().map(function(x){return '<div class="dai-grp"><span>'+esc(x[0])+' strategies</span><div>'+x[1].map(function(s){return '<button class="dai-pill'+(s.id===cur?' on':'')+'" data-id="'+s.id+'">'+esc(s.name)+'</button>'}).join('')+'</div></div>'}).join('');
+    var el=document.getElementById('dai-bar');el.innerHTML='<div class="in">'+h+'</div>';
+    el.querySelectorAll('.dai-pill[data-id]').forEach(function(b){b.onclick=function(){location.hash=(cur===b.dataset.id)?'':b.dataset.id+'/now'}});
+  }
+  function overview(){
+    var cards=reg.strategies.map(card).join('');
+    if(reg.strategies.length<3)cards+='<article class="dai-card ghost"><div class="dai-chips"><span class="dai-chip">In preparation</span></div><p style="color:#8b90ab">More Discretionary AI strategies are being prepared. Each one appears here with the same four views: what is on now, the strategy document, the backtest and every trade.</p></article>';
+    var rows=reg.strategies.map(function(s){var c=s.compare;return '<tr><td><a href="#'+s.id+'/now" style="color:#9a6f12;font-weight:600;text-decoration:none">'+esc(s.name)+'</a></td><td>'+esc(s.assets.join(', '))+'</td><td class="'+cl(c.ytd)+'">'+fmt(c.ytd,'%')+'</td><td class="'+cl(c.since_live)+'">'+fmt(c.since_live,'%')+'</td><td>'+fmt(c.ann,'%')+'</td><td>'+fmt(c.vol,'%').replace('+','')+'</td><td>'+fmt(c.sharpe,'')+'</td><td class="dai-neg">'+fmt(c.maxdd,'%')+'</td><td>'+day(s.asof)+'</td></tr>'}).join('');
+    document.getElementById('dai-view').innerHTML=document.getElementById('dai-intro').innerHTML+
+      '<div class="dai-cards">'+cards+'</div>'+
+      '<h2 class="font-serif text-2xl font-bold text-vr-text" style="margin:56px 0 6px">Side by side</h2><p class="text-vr-muted" style="font-size:14px;margin:0 0 12px">Paper returns since the first live signal and this year; backtest statistics over each strategy\'s full history.</p>'+
+      '<div style="overflow-x:auto"><table class="dai-cmp"><thead><tr><th>Strategy</th><th>Instruments</th><th>YTD</th><th>Since live signals</th><th>Backtest return / yr</th><th>Vol</th><th>Sharpe</th><th>Max DD</th><th>As of</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  var frame=null;
+  function strategy(s,tab){
+    var t=s.tabs.filter(function(x){return x.id===tab})[0]||s.tabs[0];
+    var tabs=s.tabs.map(function(x){return '<a href="#'+s.id+'/'+x.id+'" class="'+(x.id===t.id?'on':'')+'">'+esc(x.label)+'</a>'}).join('');
+    document.getElementById('dai-view').innerHTML='<div class="flex items-center gap-2 mb-4"><span class="w-6 h-px bg-vr-gold"></span><span class="text-vr-gold text-xs font-semibold tracking-widest uppercase">'+esc(s.eyebrow)+'</span></div>'+
+      '<h1 class="font-serif text-4xl md:text-5xl font-bold text-vr-text mb-4">'+esc(s.name)+'</h1><p class="text-vr-muted text-lg leading-relaxed max-w-3xl">'+esc(s.tagline)+'</p>'+
+      '<div class="dai-tabs">'+tabs+'<a href="'+esc(t.url)+'" target="_blank" rel="noopener" style="margin-left:auto;font-weight:500;font-size:13px">Open full page ↗</a></div>'+
+      '<iframe class="dai-frame" id="dai-frame" title="'+esc(s.name+' — '+t.label)+'" src="'+esc(t.url)+'"></iframe>';
+    frame=document.getElementById('dai-frame');
+  }
+  function route(){
+    var h=decodeURIComponent(location.hash.replace(/^#/,'')).split('/'),s=reg.strategies.filter(function(x){return x.id===h[0]})[0];
+    bar(s?s.id:null);
+    if(s){strategy(s,h[1]||'now');var v=document.getElementById('dai-anchor');if(v&&window.scrollY>v.offsetTop)window.scrollTo({top:v.offsetTop-90})}else{overview()}
+  }
+  window.addEventListener('message',function(ev){if(ev.origin!==location.origin||!ev.data||!ev.data.daiHeight||!frame)return;frame.style.height=Math.max(600,ev.data.daiHeight+24)+'px'});
+  window.addEventListener('hashchange',route);
+  route();
+  fetch(REG,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(d&&d.strategies&&d.strategies.length){var same=JSON.stringify(d)===JSON.stringify(reg);reg=d;if(!same&&!frame)route();else bar((location.hash.slice(1).split('/')[0])||null)}}).catch(function(){});
+})();
+</script>
+</main>
+<footer class="relative z-10 border-t border-vr-border bg-vr-surface mt-20"><div class="max-w-7xl mx-auto px-6 pt-14 pb-8"><div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12"><div class="md:col-span-1"><a class="flex items-center gap-3 mb-4" href="/"><svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="" role="img" aria-label="ZembiHF"><defs><linearGradient id="zFace" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#ffffff"></stop><stop offset="100%" stop-color="#f4efe2"></stop></linearGradient><linearGradient id="zRing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c9a961"></stop><stop offset="55%" stop-color="#9a6f12"></stop><stop offset="100%" stop-color="#6f4f0c"></stop></linearGradient><linearGradient id="zSignal" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#b8862a"></stop><stop offset="100%" stop-color="#9a6f12"></stop></linearGradient></defs><circle cx="50" cy="50" r="45" fill="url(#zFace)" stroke="url(#zRing)" stroke-width="5"></circle><circle cx="50" cy="50" r="39.5" fill="none" stroke="#9a6f12" stroke-width="1" opacity="0.22"></circle><path d="M26 68 L40 55 L50 62 L74 33" stroke="url(#zSignal)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.42"></path><path d="M33 34 H67 L33 66 H67" stroke="#12122a" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><circle cx="74" cy="33" r="5.5" fill="#9a6f12" stroke="url(#zFace)" stroke-width="2"></circle></svg><span class="font-serif text-lg font-bold text-vr-text">ZembiHF</span></a><p class="text-vr-faint text-sm leading-relaxed mb-5">Systematic trading strategies and research for retail traders.</p><div class="flex gap-3"><a href="#" class="w-8 h-8 rounded-md border border-vr-border flex items-center justify-center text-vr-faint text-xs font-bold hover:border-vr-gold hover:text-vr-gold transition-colors">X</a><a href="#" class="w-8 h-8 rounded-md border border-vr-border flex items-center justify-center text-vr-faint text-xs font-bold hover:border-vr-gold hover:text-vr-gold transition-colors">in</a><a href="#" class="w-8 h-8 rounded-md border border-vr-border flex items-center justify-center text-vr-faint text-xs font-bold hover:border-vr-gold hover:text-vr-gold transition-colors">gh</a></div></div><div><h4 class="text-vr-muted text-xs font-semibold tracking-widest uppercase mb-4">Company</h4><ul class="space-y-2.5"><li><span class="text-vr-faint text-sm">About</span></li><li><span class="text-vr-faint text-sm">Contact</span></li></ul></div><div><h4 class="text-vr-muted text-xs font-semibold tracking-widest uppercase mb-4">Our Offer</h4><ul class="space-y-2.5"><li><a href="#" class="text-vr-faint text-sm hover:text-vr-gold transition-colors duration-150">Strategies</a></li><li><a href="#" class="text-vr-faint text-sm hover:text-vr-gold transition-colors duration-150">Research</a></li><li><a href="#" class="text-vr-faint text-sm hover:text-vr-gold transition-colors duration-150">Our Products</a></li></ul></div><div><h4 class="text-vr-muted text-xs font-semibold tracking-widest uppercase mb-4">Legal</h4><ul class="space-y-2.5"><li><span class="text-vr-faint text-sm">Terms of Service</span></li><li><span class="text-vr-faint text-sm">Privacy Policy</span></li><li><span class="text-vr-faint text-sm">Risk Disclosure</span></li></ul></div></div><div class="gold-divider mb-6"></div><div class="flex flex-col md:flex-row items-center justify-between gap-3 text-vr-faint text-xs"><span>© <!-- -->2026<!-- --> ZembiHF. All rights reserved.</span><span class="text-center">Not financial advice. Crypto assets involve substantial risk. Past performance is not indicative of future results.</span><span class="text-vr-gold/60 font-mono tracking-widest">AWS · Next.js · Web3</span></div></div></footer><script src="/strategy-desk.js" defer></script></body>
+
+
+<script>
+(function(){
+  var btn=document.querySelector("button[aria-label='Open menu']");
+  if(!btn)return;
+  var menu=null,open=false;
+  btn.addEventListener("click",function(e){
+    e.preventDefault();e.stopPropagation();
+    if(!menu){
+      menu=document.createElement("div");
+      menu.id="vr-mobile-menu";
+      menu.style.cssText="position:fixed;top:64px;left:0;right:0;z-index:60;background:rgba(250,250,247,.98);border-bottom:1px solid #e5e5ee;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:10px 24px 14px;display:none;box-shadow:0 8px 24px rgba(18,18,42,.06)";
+      menu.innerHTML='<a href="/strategies/" style="display:block;padding:13px 6px;font-weight:600;font-size:15px;text-decoration:none;color:#12122a;border-bottom:1px solid #efefe9">Systematic Strategies</a><a href="/discretionary-ai/" class="zhf-ai-menu" style="display:flex;align-items:center;gap:8px;padding:13px 6px;font-weight:600;font-size:15px;text-decoration:none;border-bottom:1px solid #efefe9"><svg class="zhf-ai-spark" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12.7 6.4 17.6 11.3 24 12 17.6 12.7 12.7 17.6 12 24 11.3 17.6 6.4 12.7 0 12 6.4 11.3 11.3 6.4 12 0Z" fill="currentColor"></path></svg><span class="zhf-ai-label">Discretionary AI Strategies</span></a><a href="/research/" style="display:block;padding:13px 6px;font-weight:600;font-size:15px;text-decoration:none;color:#12122a">Research</a>';
+      document.body.appendChild(menu);
+      document.addEventListener("click",function(ev){
+        if(open&&!menu.contains(ev.target)&&!btn.contains(ev.target)){open=false;menu.style.display="none";btn.setAttribute("aria-expanded","false");}
+      });
+    }
+    open=!open;
+    menu.style.display=open?"block":"none";
+    btn.setAttribute("aria-expanded",open?"true":"false");
+  });
+})();
+</script></html>

@@ -52,9 +52,21 @@ COST = np.array([3e-4 if c in G10 else (6e-4 if c in CEE else 1e-3) for c in CCY
 
 # ----------------------------------------------------------------------------- edition outputs
 FXT = pd.read_csv(D / "fx.csv")
-FXT["fund"] = FXT.penalty > -1.0                    # the framework's credibility screen
 CRS = pd.read_csv(D / "crosses.csv")
 CRV = pd.read_csv(D / "curves.csv")
+# Editions published live after the last retro edition: their engines as read from each page
+# (scripts/strategy_live_editions.py). Same columns; the retro tables win on any shared date.
+LIVE = D / "live"
+if (LIVE / "fx.csv").exists():
+    _lf = pd.read_csv(LIVE / "fx.csv")
+    _lf = _lf[~_lf.edition.isin(FXT.edition)]
+    FXT = pd.concat([FXT, _lf[[c for c in FXT.columns if c in _lf.columns]]], ignore_index=True)
+    _lc = pd.read_csv(LIVE / "curves.csv")
+    CRV = pd.concat([CRV, _lc[~_lc.edition.isin(CRV.edition)]], ignore_index=True)
+    _lx = pd.read_csv(LIVE / "crosses.csv")
+    CRS = pd.concat([CRS, _lx[~_lx.edition.isin(CRS.edition)]], ignore_index=True)
+LIVE_EDS = sorted(set(FXT.edition) - set(pd.read_csv(D / "editions.csv").edition))
+FXT["fund"] = FXT.penalty > -1.0                    # the framework's credibility screen
 EDS = sorted(FXT.edition.unique())
 E0 = {d: int(IDX.searchsorted(pd.Timestamp(d) + pd.Timedelta(days=1))) for d in EDS}
 LAST = len(IDX) - 1
@@ -191,8 +203,13 @@ def fx_final(persist=6, min_hold=63, max_hold=252, stop_sigma=2.0, n=3, score=sc
             rows.append(dict(edition=e, long=lo, short=sh, entry=IDX[i0].date(), exit=IDX[i0 + kx].date(),
                              days=kx, ret_pct=round(float(p[kx]) * 100, 2), cross_vol_pct=round(v * 100, 1),
                              stop_pct=round(-stop_sigma * v * 50, 1) if stop_sigma else None, exit_reason=why))
+    global LAST_FX_TRADES
+    LAST_FX_TRADES = [dict(t, **r) for t, r in zip(trades, rows)]      # for strategy_live.py
     s = book(trades)
     return (s, pd.DataFrame(rows)) if log else s
+
+
+LAST_FX_TRADES: list[dict] = []
 
 
 # ----------------------------------------------------------------------------- curve rules

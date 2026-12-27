@@ -832,8 +832,8 @@ def redirect_page() -> str:
 # ----------------------------------------------------------------------------- build / deploy
 def build() -> tuple[dict, dict]:
     S = json.loads((LIVE / "state.json").read_text())
-    if BUILD.exists():
-        shutil.rmtree(BUILD)
+    if (BUILD / "discretionary-ai" / SID).exists():       # the hub and registry are rebuilt only by deploy()
+        shutil.rmtree(BUILD / "discretionary-ai" / SID)
     pages = {f"discretionary-ai/{SID}/now/index.html": page_now(S),
              f"discretionary-ai/{SID}/strategy/index.html": page_strategy(),
              f"discretionary-ai/{SID}/backtest/index.html": page_backtest(S),

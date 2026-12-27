@@ -5,6 +5,8 @@
     python scripts/cyclecarry_refresh.py --no-deploy
 
 Steps:
+  0. journal       restore data/strategy/live/journal/ from the site's S3 copy if that copy is
+                   ahead of the checkout (a lost git push must not lose recorded days)
   1. market data   strategy_market.py (BIS FX + policy, ECB splice past BIS's last day;
                    if BIS is down the previous file is kept and re-spliced) and
                    strategy_yields_update.py (US, euro-area, Canada 2y/10y)
@@ -45,6 +47,36 @@ def step(name: str, args: list[str], soft: bool = False, timeout: int = 1200) ->
     return out
 
 
+def journal_restore() -> None:
+    """Take the journal from S3 when the deployed copy is ahead of the checkout.
+
+    Every deploy uploads the journal next to the site (discretionary-ai/cyclecarry/data/journal/).
+    A run whose git push was lost would otherwise start from an older journal and re-record the
+    missing days from the model; restoring first keeps the record as it was seen."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import site_discretionary as SD
+    try:
+        c, _ = SD.s3()
+        pre = f"{SD.PREFIX}/discretionary-ai/{SD.SID}/data/journal/"
+        keys = [o["Key"] for pg in c.get_paginator("list_objects_v2").paginate(Bucket=SD.BUCKET, Prefix=pre)
+                for o in pg.get("Contents", [])]
+        if pre + "runs.csv" not in keys:
+            print("journal: no copy on S3 yet", flush=True); return
+        remote = c.get_object(Bucket=SD.BUCKET, Key=pre + "runs.csv")["Body"].read().decode()
+        lf = LIVE / "journal" / "runs.csv"
+        n_loc = len(lf.read_text().strip().splitlines()) if lf.exists() else 0
+        n_rem = len(remote.strip().splitlines())
+        if n_rem <= n_loc:
+            print(f"journal: checkout is current ({n_loc - 1} runs; S3 {n_rem - 1})", flush=True); return
+        for k in keys:
+            dst = LIVE / "journal" / k[len(pre):]
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(c.get_object(Bucket=SD.BUCKET, Key=k)["Body"].read())
+        print(f"journal: restored {len(keys)} files from S3 (checkout had {n_loc - 1} runs, S3 {n_rem - 1})", flush=True)
+    except Exception as err:                                # noqa: BLE001
+        print(f"journal: S3 copy not checked ({type(err).__name__}: {err})", flush=True)
+
+
 def verify(generated: str) -> None:
     for _ in range(18):                                    # CloudFront: up to ~3 minutes
         r = subprocess.run(["curl", "-sS", "--fail", "-m", "30", f"{FEED}?v={int(time.time())}"],
@@ -62,6 +94,8 @@ def verify(generated: str) -> None:
 def main() -> None:
     deploy = "--no-deploy" not in sys.argv
     try:
+        if deploy:
+            journal_restore()
         step("market data", ["scripts/strategy_market.py"], soft=True)
         step("yields", ["scripts/strategy_yields_update.py"], soft=True)
         step("editions", ["scripts/strategy_live_editions.py"])

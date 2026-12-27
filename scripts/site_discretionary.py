@@ -846,6 +846,8 @@ def build() -> tuple[dict, dict]:
     for f in JFILES:
         if (LIVE / "journal" / f).exists():
             files[f"discretionary-ai/{SID}/data/journal/{f}"] = (LIVE / "journal" / f).read_bytes()
+    for f in sorted((LIVE / "journal" / "snapshots").glob("*.json")):   # also the journal's off-git copy
+        files[f"discretionary-ai/{SID}/data/journal/snapshots/{f.name}"] = f.read_bytes()
     for k, v in pages.items():
         p = BUILD / k
         p.parent.mkdir(parents=True, exist_ok=True)

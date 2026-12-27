@@ -13,8 +13,10 @@ kept only their page. This script reads what each page published, as published:
   diamond, against the chart's own zero line and grid spacing. Precision is
   about +-0.01 for the total and +-0.02 for an engine (a segment thinner than
   the bar edge reads as 0). The currency order under the bars is in
-  data/strategy/live/fx_chart_labels.json (read from each chart's tick labels);
-  the read is rejected unless the totals fall in that order.
+  data/strategy/live/fx_chart_labels.json. For a new edition it is read off the chart's
+  tick labels by matching them against the labels of the charts already read (same
+  renderer and font, so a label repeats pixel for pixel), and saved there. The read is
+  rejected unless every label matches clearly and the totals fall in that order.
 * Curve calls and context verdicts - the page's HTML tables.
 * Crosses and play text - the page text, used to check the chart read.
 
@@ -74,6 +76,17 @@ def _runs(idx):
     return out
 
 
+def _slots(a: np.ndarray, n: int) -> tuple[np.ndarray, float]:
+    """x centre of each bar slot, from the vertical gridlines (a bar can hide its gridline)."""
+    H, W, _ = a.shape
+    gr = _near(a, GRID, 6)
+    vx = np.array([np.mean(r) + .5 for r in _runs([x for x in range(W) if gr[:, x].sum() > .25 * H])])
+    sp = float(np.median(np.diff(vx)))
+    k = np.round((vx - vx[0]) / sp)
+    x0, sp = np.polyfit(k, vx, 1)[::-1]
+    return x0 + sp * np.arange(n), float(sp)
+
+
 def read_fx_chart(png: bytes, n: int) -> list[dict]:
     a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB")).astype(float)
     H, W, _ = a.shape
@@ -84,11 +97,7 @@ def read_fx_chart(png: bytes, n: int) -> list[dict]:
     gr = _near(a, GRID, 6)
     hy = np.array([np.mean(r) + .5 for r in _runs([r for r in range(H) if gr[r].sum() > .35 * W])])
     ppu = float(np.median(np.diff(hy)))                    # pixels per score unit (grid step 1)
-    vx = np.array([np.mean(r) + .5 for r in _runs([x for x in range(W) if gr[:, x].sum() > .25 * H])])
-    sp = float(np.median(np.diff(vx)))
-    k = np.round((vx - vx[0]) / sp)                         # bar slots; a bar can hide its gridline
-    x0, sp = np.polyfit(k, vx, 1)[::-1]
-    xs = x0 + sp * np.arange(n)
+    xs, sp = _slots(a, n)
     lab = np.zeros((H, W), int)
     for i, c in enumerate(ENG_RGB.values(), 1):
         lab[_near(a, c, 30)] = i
@@ -123,6 +132,62 @@ def read_fx_chart(png: bytes, n: int) -> list[dict]:
         total = (zero - (rows.min() + rows.max() + 1) / 2) / ppu if len(rows) else float("nan")
         bars.append(dict(total=round(float(total), 3), **{e: round(v, 3) for e, v in eng.items()}))
     return bars
+
+
+# ----------------------------------------------------------------------------- tick labels
+def label_crops(png: bytes, n: int) -> list[np.ndarray]:
+    """The tick label under each bar slot, as ink intensity (the bottom text band of the chart)."""
+    a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB")).astype(float)
+    g = a.mean(2)
+    bg = np.median(g)
+    band = _runs([r for r in range(g.shape[0]) if (g[r] < bg - 60).sum() > 20])[-1]
+    top, bot = band[0] - 3, band[-1] + 4
+    xs, sp = _slots(a, n)
+    return [(bg - g[top:bot, int(round(x - sp / 2)):int(round(x + sp / 2))]).clip(0) for x in xs]
+
+
+def _match(c: np.ndarray, t: np.ndarray) -> float:
+    h, w = min(c.shape[0], t.shape[0]), min(c.shape[1], t.shape[1])
+    best = -1.0
+    for dy in range(-2, 3):
+        for dx in range(-4, 5):
+            A = np.roll(np.roll(c, dy, 0), dx, 1)[:h, :w]
+            B = t[:h, :w]
+            den = np.sqrt((A * A).sum() * (B * B).sum())
+            if den:
+                best = max(best, float((A * B).sum() / den))
+    return best
+
+
+def read_labels(png: bytes, known: dict[str, str], n: int = 23) -> list[str]:
+    """Currency order of a new chart, by matching its tick labels against the labels of the
+    charts already read (same renderer, font and size, so a label's pixels repeat exactly).
+    Raises unless every label matches one currency clearly and all are distinct."""
+    T: dict[str, list[np.ndarray]] = {}
+    for d, lab in known.items():
+        f = OUT / "charts" / f"fx_{d}.png"
+        if f.exists():
+            for ccy, c in zip(lab.split(), label_crops(f.read_bytes(), n)):
+                T.setdefault(ccy, []).append(c)
+    if len(T) < n:
+        raise RuntimeError(f"label templates cover {len(T)} currencies, need {n}")
+    out = []
+    for i, c in enumerate(label_crops(png, n)):
+        sc = sorted(((max(_match(c, t) for t in v), k) for k, v in T.items()), reverse=True)
+        (s1, k1), (s2, _) = sc[0], sc[1]
+        if s1 < 0.80 or s1 - s2 < 0.05:
+            raise RuntimeError(f"tick label {i + 1} unclear: {k1} {s1:.2f}, next {s2:.2f}")
+        out.append(k1)
+    if len(set(out)) != n:
+        raise RuntimeError(f"tick labels not distinct: {out}")
+    return out
+
+
+def chart_png(page: str) -> bytes:
+    for m in re.finditer(r'<img[^>]*src="data:image/png;base64,([^"]+)"[^>]*>', page):
+        if 'alt="FX scorecard"' in m.group(0):
+            return base64.b64decode(m.group(1))
+    raise RuntimeError("no FX scorecard chart on the page")
 
 
 # ----------------------------------------------------------------------------- page parsing
@@ -172,10 +237,7 @@ def num(s: str) -> float:
 
 def one(d: str, labels: list[str]) -> dict:
     page = fetch(d)
-    png = None
-    for m in re.finditer(r'<img[^>]*src="data:image/png;base64,([^"]+)"[^>]*>', page):
-        if 'alt="FX scorecard"' in m.group(0):
-            png = base64.b64decode(m.group(1))
+    png = chart_png(page)
     (OUT / "charts").mkdir(parents=True, exist_ok=True)
     (OUT / "charts" / f"fx_{d}.png").write_bytes(png)
     bars = read_fx_chart(png, len(labels))
@@ -230,12 +292,18 @@ def one(d: str, labels: list[str]) -> dict:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    labels = json.loads((OUT / "fx_chart_labels.json").read_text())["labels"]
+    lf = OUT / "fx_chart_labels.json"
+    meta = json.loads(lf.read_text())
+    labels = meta["labels"]
     dates = [d for d in (sys.argv[1:] or live_dates())]
     fx, cv, cr, ck, cl, cx, pl = [], [], [], [], [], [], []
     for d in dates:
-        if d not in labels:
-            print(f"{d}: add its chart's currency order to fx_chart_labels.json first"); continue
+        if d not in labels:                    # a new edition: read its tick labels off the chart
+            lab = read_labels(chart_png(fetch(d)), labels)
+            labels[d] = " ".join(lab)
+            meta.setdefault("auto_read", []).append(d)
+            lf.write_text(json.dumps(meta, indent=1) + "\n")
+            print(f"{d}: tick labels read from the chart: {labels[d]}")
         r = one(d, labels[d].split())
         fx.append(r["fx"]); cv += r["curves"]; cr += r["crosses"]; ck += r["checks"]
         cl += r["clock"]; cx += r["context"]; pl += r["plays"]

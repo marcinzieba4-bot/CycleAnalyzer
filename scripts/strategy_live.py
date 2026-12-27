@@ -170,12 +170,16 @@ def main() -> None:
     dd_now = float(eq.iloc[-1] - eq.max())
 
     # ---------------------------------------------------------------- signals at the last edition
+    def edition_table(x):
+        i = B.E0[x]
+        g = B.FXT[B.FXT.edition == x].copy()
+        g["vol"] = [B._RV.values[min(i, B.LAST), B.CI[c]] for c in g.ccy]
+        g["score"] = B.score_final(g.assign(vol=g.vol))
+        return g, g[g.fund].sort_values("score", ascending=False).reset_index(drop=True)
+
     e = last_ed
     i_e = B.E0[e]
-    g = B.FXT[B.FXT.edition == e].copy()
-    g["vol"] = [B._RV.values[min(i_e, B.LAST), B.CI[c]] for c in g.ccy]
-    g["score"] = B.score_final(g.assign(vol=g.vol))
-    cred = g[g.fund].sort_values("score", ascending=False).reset_index(drop=True)
+    g, cred = edition_table(e)
     rank_now = cred.ccy.tolist()
     ranking = []
     for i, r in cred.iterrows():
@@ -191,8 +195,9 @@ def main() -> None:
                             vol=pct(r.vol, 1), zone="excluded (penalty <= -1)"))
     um_now = B.usd_momentum(i_e)
     filt = bool(um_now > B.USD_MAX)
+    picks = B.pick_crosses(B.score_final)
     cands = []
-    for lo, sh in B.pick_crosses(B.score_final)[e]:
+    for lo, sh in picks[e]:
         v = B.xvol(lo, sh, min(i_e, B.LAST))
         cands.append(dict(long=lo, short=sh, gap=round(float(cred.set_index("ccy").score[lo] - cred.set_index("ccy").score[sh]), 2),
                           cross_vol=pct(v, 1), stop=round(-2 * v * 50, 1),
@@ -257,6 +262,29 @@ def main() -> None:
                              status="opened" if tr_ else ("blocked by the dollar filter" if B.usd_momentum(B.E0[x]) > B.USD_MAX
                                                           else "none")))
 
+    # ---------------------------------------------------------------- decision log of every live edition
+    # what the rules decided at each edition, frozen by strategy_journal.py on first sight
+    edition_log = []
+    for k, x in enumerate(live_eds):
+        ent = entry_of(pd.Timestamp(x))
+        prev = entry_of(pd.Timestamp(live_eds[k - 1])) if k else ent - pd.Timedelta(days=14)
+        _, cr_x = edition_table(x)
+        um = B.usd_momentum(B.E0[x])
+        edition_log.append(dict(
+            edition=x, entry=str(ent.date()), usd_3m=pct(um, 2), blocked=bool(um > B.USD_MAX),
+            leverage=round(float(lv.iloc[min(B.E0[x], B.LAST)]), 2),
+            long_list=cr_x.ccy.head(6).tolist(), funding_list=cr_x.ccy.tail(6).tolist()[::-1],
+            candidates=[f"{lo}/{sh}" for lo, sh in picks.get(x, [])],
+            opened=[f"{t['lo']}/{t['sh']}" for t in T if t["edition"] == x],
+            closed=[dict(cross=f"{t['lo']}/{t['sh']}", edition=t["edition"], exit=str(t["exit"]), reason=(
+                "signal faded" if str(t["exit_reason"]).startswith("signal faded") else t["exit_reason"]),
+                ret=t["ret_pct"]) for t in T if t["exit_reason"] != "open" and prev < pd.Timestamp(t["exit"]) <= ent],
+            open_after=sum(1 for t in T if pd.Timestamp(t["entry"]) <= ent and
+                           (t["exit_reason"] == "open" or pd.Timestamp(t["exit"]) > ent)),
+            curve_calls=[f"{r.cc} {r.call}" for r in B.CRV[B.CRV.edition == x].itertuples()
+                         if r.cc in TESTED and r.verdict in ("SETUP", "EARLY_TURN") and r.call != "neutral"],
+            curve_opened=[f"{t['cc']} {t['call']}" for t in ctr if t["edition"] == x]))
+
     # ---------------------------------------------------------------- curves
     cpos = []
     for t in ctr:
@@ -306,20 +334,26 @@ def main() -> None:
     ctx = ctx[ctx.edition == ctx.edition.max()].drop(columns="edition").to_dict("records")
 
     # ---------------------------------------------------------------- full tables for the backtest / trades pages
+    L_ = lv.values
     eras = [("2008-18", "2008-01", "2018-12"), ("2019-26", "2019-01", "2026-12"), ("All", "2008-01", "2026-12")]
     table = [dict(book=k, era=nm, **monthly_stats(full[k].loc[a:b])) for k in ser for nm, a, b in eras]
     ft = pd.DataFrame([dict(edition=t["edition"], long=t["lo"], short=t["sh"], entry=str(t["entry"]),
                             exit=str(t["exit"]) if t["exit_reason"] != "open" else "", days=int(t["days"]),
                             ret_pct=t["ret_pct"], cross_vol_pct=t["cross_vol_pct"], stop_pct=t["stop_pct"],
-                            contrib_pct=pct(t["contrib"], 3),
+                            contrib_pct=pct(t["contrib"], 3), notional_entry_pct=round(100 * t["w"] * L_[t["i0"]], 2),
                             exit_reason=("signal faded" if str(t["exit_reason"]).startswith("signal faded")
                                          else t["exit_reason"])) for t in T])
     ct = pd.DataFrame([dict(edition=t["edition"], cc=t["cc"], call=t["call"], verdict=t["verdict"], entry=d(t["i0"]),
                             days=int(t["end"]), gain_bp=t["gain_bp"], spread_move_bp=t["price_bp"],
-                            spread_vol_bp_month=round(100 * t["vm"]), exit=t["exit"]) for t in ctr])
+                            spread_vol_bp_month=round(100 * t["vm"]), exit=t["exit"],
+                            exit_date="" if t["exit"] == "open" else d(t["i0"] + int(t["end"])),
+                            weight=round(1.0 / t["vm"] / 12, 4)) for t in ctr])
     ft.to_csv(OUT / "fx_trades.csv", index=False)
     ct.to_csv(OUT / "curve_trades.csv", index=False)
     mon.round(6).to_csv(OUT / "monthly.csv", index_label="month")
+    # daily returns (% of capital) for the journal's recorded track record
+    dl = pd.DataFrame(ser).loc[str(asof.year - 1) + "-01-01":] * 100
+    dl.round(6).to_csv(OUT / "daily.csv", index_label="date")
     fx_ex = [dict(exit=k, n=int(len(g)), avg=round(float(g.ret_pct.mean()), 1), win=pct((g.ret_pct > 0).mean(), 0))
              for k, g in ft.groupby("exit_reason")]
     fx_era = [dict(era=nm, n=int(len(g)), avg=round(float(g.ret_pct.mean()), 1), win=pct((g.ret_pct > 0).mean(), 0),
@@ -355,7 +389,7 @@ def main() -> None:
         signals=dict(dollar=dict(edition_value=pct(um_now, 2), today=pct(um_today, 2), limit=pct(B.USD_MAX, 1),
                                  days=B.USD_DAYS, blocked=filt, history=dm_hist, at_editions=dm_eds),
                      ranking=ranking, candidates=cands, new_tranche="blocked by the dollar filter" if filt else "opened",
-                     curve_calls=calls, plays=plays),
+                     curve_calls=calls, plays=plays, edition_log=edition_log),
         indicators=dict(macro=macro, yields=ylev, context=ctx),
     )
     OUT.mkdir(parents=True, exist_ok=True)

@@ -66,7 +66,7 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--gold);font-weight:600;fo
 .doc pre code{background:none;padding:0}
 .doc blockquote{border-left:3px solid var(--gold2);margin:12px 0;padding:4px 14px;color:var(--ink2)}
 input.filter{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px;max-width:100%}
-.dl a{color:var(--gold);font-weight:600;text-decoration:none;margin-right:14px;font-size:13.5px}
+.dl{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.dl a{color:var(--gold);font-weight:600;text-decoration:none;font-size:13.5px}
 .heat td{font-size:12px;min-width:44px}
 footer.pg{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:var(--faint);font-size:12px}
 @media (max-width:640px){h1{font-size:24px}h2{font-size:19px}.tile .v{font-size:21px}.chart{height:240px}}
@@ -307,7 +307,9 @@ are three crosses per fortnight, held for months.</li>
 </table></div>
 <h2>4. Operating procedure (every second Sunday)</h2>
 <ol>
-<li>Publish the edition (weekly job), then run <code>strategy_live_editions.py</code> and <code>strategy_live.py</code>.</li>
+<li>Publish the edition (weekly job). The daily CycleCarry refresh (<code>cyclecarry_refresh.py</code>, run by a
+    scheduled routine Sunday to Friday at 19:47 Warsaw time) reads it, so <em>What is on now</em> shows the
+    edition's decisions before Monday's trades.</li>
 <li><strong>Dollar filter:</strong> if it is on, open no FX tranche; otherwise open the three crosses printed in
     <em>What is on now</em>.</li>
 <li><strong>Exit test:</strong> close every FX cross past three months whose long leg is out of the top six or
@@ -315,6 +317,31 @@ are three crosses per fortnight, held for months.</li>
 <li><strong>Curve calls:</strong> open the SETUP / EARLY TURN calls in the 13 markets for six months.</li>
 <li><strong>Daily:</strong> check catastrophe stops (FX) and the 75bp stop (curves).</li>
 </ol>
+<h3>Daily refresh and trading journal</h3>
+<p>The routine runs <code>python scripts/cyclecarry_refresh.py</code>:</p>
+<ol>
+<li>Market data: BIS FX and policy rates, with ECB reference rates after BIS's last day. When BIS is
+    down, the previous file is kept and re-spliced. US, euro-area and Canada yields are also updated.</li>
+<li>Every live edition is read. A new edition's chart labels are read by matching them against the
+    charts already read.</li>
+<li>The book is re-run.</li>
+<li>The day is frozen in the journal.</li>
+<li>The site is deployed and checked live.</li>
+</ol>
+<p>The routine ends with one line, <code>CYCLECARRY OK …</code> or <code>FAILED: …</code>, then commits and pushes.</p>
+<p>The book is re-run from 2008 every day, so revised data could move past numbers. The <strong>journal</strong>
+(<code>data/strategy/live/journal/</code>) keeps the record as it was seen:</p>
+<ul>
+<li><code>nav.csv</code>: daily returns. A day becomes final two business days later and is never changed after that.</li>
+<li><code>trades.csv</code>: every trade since live signals began. Entry terms are frozen when the trade is first
+    recorded; exit terms are frozen when it is first seen closed.</li>
+<li><code>editions.csv</code>: the decision at each edition.</li>
+<li><code>snapshots/&lt;edition&gt;.json</code>: the full <em>What is on now</em> state at the first refresh after each edition.</li>
+<li><code>revisions.csv</code>: any later disagreement between the model and the record. The record is kept.</li>
+<li><code>runs.csv</code>: one line per refresh.</li>
+</ul>
+<p>The site's MTD, QTD, YTD and since-live figures come from the recorded days. Rows for 28 Sep – 26 Dec
+2026 were rebuilt from the model on the journal's first run and are marked <code>backfill</code>.</p>
 <h2>5. Trade statistics</h2>
 <p><strong>FX book:</strong> 1,113 trades in 495 editions. The dollar filter skipped 124 editions.</p>
 <div class="tscroll"><table>
@@ -436,11 +463,14 @@ are three crosses per fortnight, held for months.</li>
     and every neighbouring setting also works.</li>
 </ul>
 <h2>8. Reproduce</h2>
-<pre><code class="language-bash">python scripts/strategy_market.py            # BIS daily FX + policy (ECB reference rates for the newest days)
+<pre><code class="language-bash">python scripts/cyclecarry_refresh.py         # all of the below + journal + deploy + live check, one status line
+
+python scripts/strategy_market.py            # BIS daily FX + policy (ECB reference rates for the newest days)
 python scripts/strategy_yields_update.py     # newest US / euro area / Canada 2y and 10y
 python scripts/strategy_live_editions.py     # read the live-published editions
 python scripts/strategy_curves_real.py       # curve book on real 2s10s and the 65/35 mix
 python scripts/strategy_live.py              # positions, performance, signals -&gt; data/strategy/live/state.json
+python scripts/strategy_journal.py           # freeze the day in data/strategy/live/journal/
 python scripts/site_discretionary.py --deploy   # zembihf.xyz/discretionary-ai/
 </code></pre></div>
 <footer class="pg">CycleCarry is model output from AI-written research, tracked on paper; it is not investment advice. Past and simulated performance is not indicative of future results.</footer>

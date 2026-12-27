@@ -156,7 +156,7 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--gold);font-weight:600;fo
 .doc pre code{background:none;padding:0}
 .doc blockquote{border-left:3px solid var(--gold2);margin:12px 0;padding:4px 14px;color:var(--ink2)}
 input.filter{font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:220px;max-width:100%}
-.dl a{color:var(--gold);font-weight:600;text-decoration:none;margin-right:14px;font-size:13.5px}
+.dl{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.dl a{color:var(--gold);font-weight:600;text-decoration:none;font-size:13.5px}
 .heat td{font-size:12px;min-width:44px}
 footer.pg{margin-top:44px;border-top:1px solid var(--line);padding-top:12px;color:var(--faint);font-size:12px}
 @media (max-width:640px){h1{font-size:24px}h2{font-size:19px}.tile .v{font-size:21px}.chart{height:240px}}
@@ -282,6 +282,9 @@ def page_now(S: dict) -> str:
         act.append(f'<li><b>Curves: no position.</b>{why}</li>')
     act.append(f'<li><b>Next edition</b> {day(A["next_edition"])}; trades on {dow(A["next_entry"])}.</li>')
 
+    JR = S.get("journal") or {}
+    jnote = (f'Since {day(JR["start"], False)} the figures come from the <a href="{BASE}/trades/index.html">trading journal</a>: each day is recorded once and is final '
+             f'two business days later (final through {day(JR["final_through"], False)}); a later run of the model never rewrites it.') if JR.get("final_through") else ""
     # --- performance tiles
     def tile(lbl, r, extra=""):
         sub = f'FX {sg(r["fx"])} · curves {sg(r["curves"])}'
@@ -364,7 +367,8 @@ prices to {day(A["market"])} · paper-tracked; returns in % of capital, after co
 <div class="action"><h3>This fortnight</h3><ul>{"".join(act)}</ul></div>
 
 <h2>Performance</h2>
-<p class="sub">The 65 / 35 book (FX / curves) at about 7.5% volatility. Before {day(first_live)} the signals are the point-in-time history; from then on they are the editions as published live.</p>
+<p class="sub">The 65 / 35 book (FX / curves) at about 7.5% volatility. Before {day(first_live)} the signals are the point-in-time history; from then on they are the editions as published live.
+{jnote}</p>
 <div class="grid">{tiles}</div>
 <div class="panel">{legend([("CycleCarry", "#9a6f12"), ("FX book", "#2a78d6"), ("Curve book", "#1baf7a")])}
 <div class="chart"><canvas id="c_1y"></canvas></div><p class="note">Cumulative return over the last 12 months, % of capital (each book at its own 10% volatility target; CycleCarry = 65% FX + 35% curves).
@@ -551,7 +555,85 @@ def _heat(v):
 
 
 # ----------------------------------------------------------------------------- trades
+JFILES = ["trades.csv", "editions.csv", "nav.csv", "revisions.csv", "runs.csv"]
+
+
+def journal_section(S: dict) -> tuple[str, dict, str]:
+    JR = S.get("journal")
+    jd = LIVE / "journal"
+    if not JR or not (jd / "trades.csv").exists():
+        return "", {}, ""
+    tr = pd.read_csv(jd / "trades.csv", dtype=str, keep_default_na=False)
+    ed = pd.read_csv(jd / "editions.csv", dtype=str, keep_default_na=False)
+    rv = pd.read_csv(jd / "revisions.csv", dtype=str, keep_default_na=False)
+    src = lambda x: '<span class="muted" title="rebuilt from the model on the journal\'s first run">backfill</span>' if x == "backfill" else "live"  # noqa: E731
+
+    erows = []
+    for r in ed.iloc[::-1].itertuples():
+        blocked = r.blocked == "True"
+        dec = (f'<span class="neg">blocked</span> <span class="muted">(would have: {e(r.candidates.replace(" ", ", "))})</span>'
+               if blocked else (f'<span class="pos">opened</span> {e(r.opened.replace(" ", ", "))}' if r.opened else "no new cross"))
+        closed = r.closed.split("; ") if r.closed else []
+        ctext = (f'<details><summary>{len(closed)} closed</summary><div class="muted">{"<br>".join(e(c) for c in closed)}</div></details>'
+                 if len(closed) > 2 else e(", ".join(closed)) or '<span class="muted">—</span>')
+        erows.append(f'<tr><td>{day(r.edition)}</td><td>{dow(r.entry)}</td><td class="{"neg" if blocked else ""}">{sg(float(r.usd_3m))}</td>'
+                     f'<td class="l" style="white-space:normal;min-width:210px">{dec}</td><td class="l" style="white-space:normal;min-width:200px">{ctext}</td><td>{r.open_after}</td><td>{float(r.leverage):.2f}×</td>'
+                     f'<td class="l">{e(r.curve_calls.replace(" | ", ", ")) or "—"}</td><td>{src(r.source)}</td></tr>')
+
+    def ret(r):
+        if r.ret == "":
+            return "<td></td>"
+        v = float(r.ret)
+        return f'<td class="{cls(v)}">{sg(v)}</td>' if r.ret_unit == "%" else f'<td class="{cls(v)}">{v:+.0f}bp</td>'
+
+    trows = []
+    for r in tr.sort_values(["status", "entry_date"], ascending=[False, False]).itertuples():
+        st = {"open": '<span class="pos">open</span>', "closed": "closed", "withdrawn": '<span class="neg">withdrawn</span>'}.get(r.status, e(r.status))
+        mc = float(r.mix_contrib_pct) if r.mix_contrib_pct else None
+        trows.append(f'<tr><td class="l"><b>{e(r.instrument)}</b></td><td>{day(r.edition, False)}</td><td>{r.entry_date}</td><td>{e(r.entry_level)}</td>'
+                     f'<td>{e(r.notional_entry_pct) + "%" if r.book == "FX" else ""}</td><td>{e(r.stop_pct)}{"%" if r.book == "FX" else ""}</td>'
+                     f'<td>{st}</td><td>{r.exit_date or r.mark_date}</td><td class="l">{e(r.exit_reason) if r.status != "open" else "<span class=muted>marked</span>"}</td>'
+                     f'{ret(r)}<td class="{cls(mc)}">{sg(mc, 3) if mc is not None else ""}</td><td>{src(r.source)}</td></tr>')
+    n_open = int((tr.status == "open").sum())
+    closed = tr[tr.status == "closed"]
+    fxc = closed[closed.book == "FX"]
+    win = (fxc.ret.astype(float) > 0).mean() * 100 if len(fxc) else float("nan")
+    rv_html = ('<p class="note">No revisions: every recorded number still matches the model.</p>' if rv.empty else
+               '<details><summary>Revisions (' + str(len(rv)) + ')</summary><div class="tscroll"><table><thead><tr><th>Run</th><th class="l">What</th><th class="l">Key</th><th>Field</th><th>Recorded (kept)</th><th>Model now</th></tr></thead><tbody>'
+               + "".join(f'<tr><td>{e(r.run)}</td><td class="l">{e(r.kind)}</td><td class="l">{e(r.key)}</td><td>{e(r.field)}</td><td>{e(r.recorded)}</td><td>{e(r.recomputed)}</td></tr>' for r in rv.iloc[::-1].itertuples())
+               + "</tbody></table></div></details>")
+    live_from = JR.get("live_from")
+    rec_txt = (f"recorded live by the daily refresh since {day(live_from)}" if live_from else
+               f"recorded by the daily refresh from {day(JR['updated'][:10])}")
+    body = f"""
+<h2>Trading journal — since {day(JR["start"])}</h2>
+<p class="sub">What the rules did, as the refresh saw it — {rec_txt}. Entry terms are frozen when a trade is first recorded and exit terms when it is first seen closed;
+a day's return is final two business days later (final through {day(JR["final_through"])}). If a later run of the model disagrees (revised data, a re-read chart) the record is kept and the difference is listed under revisions.
+Rows marked <span class="muted">backfill</span> were rebuilt from the model on the journal's first run ({day(JR["updated"][:10])}), not recorded at the time.</p>
+<div class="grid">
+<div class="tile"><div class="k">Recorded since live</div><div class="v {cls(JR["equity"][-1]["mix"] if JR["equity"] else None)}">{sg(JR["equity"][-1]["mix"] if JR["equity"] else None)}</div><div class="s">{JR["nav_days"]} trading days</div></div>
+<div class="tile"><div class="k">Trades in the journal</div><div class="v">{len(tr)}</div><div class="s">{n_open} open · {len(closed)} closed</div></div>
+<div class="tile"><div class="k">Closed FX winners</div><div class="v">{win:.0f}%</div><div class="s">of {len(fxc)} closed crosses</div></div>
+<div class="tile"><div class="k">Revisions</div><div class="v">{len(rv)}</div><div class="s">model vs record</div></div></div>
+<div class="panel"><div class="chart" style="height:220px"><canvas id="c_j"></canvas></div><p class="note">Recorded cumulative return of CycleCarry since {day(JR["start"])}, % of capital.</p></div>
+<p class="dl">Download the journal: {"".join(f'<a href="{BASE}/data/journal/{f}">{f}</a>' for f in JFILES)}</p>
+<h3>Edition log</h3>
+<div class="tscroll"><table><thead><tr><th>Edition</th><th>Trades</th><th>Dollar 3m</th><th class="l">Decision</th><th class="l">Closed in the fortnight</th><th>Open after</th><th>Leverage</th><th class="l">Curve calls traded</th><th>Source</th></tr></thead><tbody>{"".join(erows)}</tbody></table></div>
+<h3>Trade ledger</h3>
+<input class="filter" placeholder="Filter, e.g. open, IDR, stop" oninput="flt(this,'tjr')">
+<div class="tscroll" style="max-height:560px;overflow:auto"><table id="tjr"><thead><tr><th class="l">Trade</th><th>Edition</th><th>Entry</th><th>Entry level</th><th>Size</th><th>Stop</th><th>Status</th><th>Exit / mark</th><th class="l">Exit reason</th><th>Return</th><th>Contribution (mix)</th><th>Source</th></tr></thead><tbody>{"".join(trows)}</tbody></table></div>
+<p class="note">Entry level: units of the short currency per unit of the long one (FX) on the entry day. Size: notional per unit of capital at entry, after the FX book's leverage. Contribution: the trade's P&amp;L in % of CycleCarry's capital (65% weight included).</p>
+{rv_html}
+"""
+    data = {"j": [[x["date"], x["mix"]] for x in JR["equity"]]}
+    charts = """
+var j=D.j;C('c_j',{type:'line',data:{labels:j.map(function(r){return r[0]}),datasets:[line('CycleCarry',j.map(function(r){return r[1]}),'#9a6f12',2)]},options:base()});
+"""
+    return body, data, charts
+
+
 def page_trades(S: dict) -> str:
+    jbody, jdata, jcharts = journal_section(S)
     ft = pd.read_csv(LIVE / "fx_trades.csv").fillna("")
     ct = pd.read_csv(LIVE / "curve_trades.csv").fillna("")
     fr = "".join(f'<tr><td>{r.edition}</td><td><b>{r.long}</b> / {r.short}</td><td>{r.entry}</td><td>{r.exit or "open"}</td><td>{r.days}</td>'
@@ -563,19 +645,21 @@ def page_trades(S: dict) -> str:
                  f'<td>{r.spread_vol_bp_month}bp</td><td class="l">{r.exit}</td></tr>' for r in ct.iloc[::-1].itertuples())
     body = f"""
 <div class="eyebrow">Trades</div>
-<h1>Every CycleCarry trade</h1>
-<p class="sub">{len(ft)} FX crosses and {len(ct)} curve calls, newest first. FX returns are the cross's return including carry; "contribution" is the trade's P&amp;L in % of capital
+<h1>CycleCarry trades</h1>
+{jbody}
+<h2>Every trade since 2008</h2>
+<p class="sub">The full model history: {len(ft)} FX crosses and {len(ct)} curve calls, newest first, re-run on every refresh. FX returns are the cross's return including carry; "contribution" is the trade's P&amp;L in % of capital
 at the FX book's leverage (before the 65% weight). Curve gains are in basis points of 2s10s including carry. Open trades are marked to {day(S["asof"]["market"])}.</p>
 <p class="dl">Download: <a href="{BASE}/data/fx_trades.csv">FX trades (CSV)</a><a href="{BASE}/data/curve_trades.csv">Curve trades (CSV)</a><a href="{BASE}/data/monthly.csv">Monthly returns (CSV)</a><a href="/data/discretionary-ai/{SID}.json">Live state (JSON)</a></p>
-<h2>FX book</h2>
+<h3>FX book</h3>
 <input class="filter" placeholder="Filter, e.g. IDR, 2026, stop" oninput="flt(this,'tfx')">
 <div class="tscroll" style="max-height:640px;overflow:auto"><table id="tfx"><thead><tr><th>Edition</th><th>Cross</th><th>Entry</th><th>Exit</th><th>Days</th><th>Return</th><th>Cross vol</th><th>Stop</th><th>Contribution</th><th class="l">Exit reason</th></tr></thead><tbody>{fr}</tbody></table></div>
-<h2>Curve book</h2>
+<h3>Curve book</h3>
 <input class="filter" placeholder="Filter, e.g. United States, flattener" oninput="flt(this,'tcv')">
 <div class="tscroll" style="max-height:640px;overflow:auto"><table id="tcv"><thead><tr><th>Edition</th><th>Market</th><th class="l">Call</th><th class="l">Verdict</th><th>Entry</th><th>Days</th><th>Gain</th><th>Spread move</th><th>Spread vol / month</th><th class="l">Exit</th></tr></thead><tbody>{cr}</tbody></table></div>
 <script>function flt(i,id){{var q=i.value.toLowerCase();document.querySelectorAll('#'+id+' tbody tr').forEach(function(r){{r.style.display=r.textContent.toLowerCase().indexOf(q)<0?'none':''}})}}</script>
 """
-    return shell("CycleCarry — Trades", "trades", body)
+    return shell("CycleCarry — Trades", "trades", body, jdata or None, jcharts)
 
 
 # ----------------------------------------------------------------------------- registry + hub
@@ -759,6 +843,9 @@ def build() -> tuple[dict, dict]:
              f"discretionary-ai/{SID}/data/curve_trades.csv": (LIVE / "curve_trades.csv").read_bytes(),
              f"discretionary-ai/{SID}/data/monthly.csv": (LIVE / "monthly.csv").read_bytes(),
              f"data/discretionary-ai/{SID}.json": (LIVE / "state.json").read_bytes()}
+    for f in JFILES:
+        if (LIVE / "journal" / f).exists():
+            files[f"discretionary-ai/{SID}/data/journal/{f}"] = (LIVE / "journal" / f).read_bytes()
     for k, v in pages.items():
         p = BUILD / k
         p.parent.mkdir(parents=True, exist_ok=True)

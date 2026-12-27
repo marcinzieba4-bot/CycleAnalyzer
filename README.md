@@ -15,8 +15,10 @@ trade the editions' ideas, how long to hold, and which stops to use. It was back
 **Live strategy — CycleCarry:** [`reports/strategy/CYCLECARRY.md`](reports/strategy/CYCLECARRY.md)
 is the strategy document for the best mix: 65% FX carry with a dollar filter, 35% real-2s10s curve calls.
 Its live book (signals, positions, YTD/QTD/MTD) is published at
-[zembihf.xyz/discretionary-ai/](https://zembihf.xyz/discretionary-ai/). To refresh it after each edition, run:
-`strategy_live_editions.py` → `strategy_live.py` → `site_discretionary.py --deploy`.
+[zembihf.xyz/discretionary-ai/](https://zembihf.xyz/discretionary-ai/). To refresh it, run
+`python scripts/cyclecarry_refresh.py`. A scheduled routine runs it Sunday to Friday at 19:47 Warsaw time.
+It reads new editions, re-runs the book, freezes the day in the trading journal
+(`data/strategy/live/journal/`), deploys and checks the site.
 
 ## The idea
 

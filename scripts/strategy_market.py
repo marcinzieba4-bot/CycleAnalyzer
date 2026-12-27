@@ -44,14 +44,21 @@ def bis(flow: str, key: str) -> pd.Series:
     return s
 
 
-def main() -> None:
+def main() -> bool:
+    """Full BIS refresh. Returns False (and writes nothing) if BIS is unavailable."""
     OUT.mkdir(parents=True, exist_ok=True)
     fx, pol, y10 = {}, {}, {}
     skip_fred = False
     for cc, c in COUNTRIES.items():
-        if cc != "US":
-            fx[c.ccy] = 1.0 / bis("WS_XRU", f"D.{cc}.{c.ccy}.A")
-        pol[cc] = bis("WS_CBPOL", f"D.{cc}")
+        try:
+            if cc != "US":
+                fx[c.ccy] = 1.0 / bis("WS_XRU", f"D.{cc}.{c.ccy}.A")
+            pol[cc] = bis("WS_CBPOL", f"D.{cc}")
+        except RuntimeError as err:
+            # BIS goes down for maintenance at times (503); keep the previous files whole
+            # and let ecb_extend() carry FX forward from BIS's last day.
+            print(f"BIS unavailable ({err}) - keeping the previous fx_daily.csv and policy_daily.csv", flush=True)
+            return False
         if c.fred_10y and not skip_fred:
             try:
                 t = get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={c.fred_10y}"
@@ -68,9 +75,10 @@ def main() -> None:
     pd.DataFrame(pol).sort_index().to_csv(OUT / "policy_daily.csv", index_label="date")
     if not skip_fred:
         pd.DataFrame(y10).sort_index().to_csv(OUT / "y10_monthly.csv", index_label="date")
+    return True
 
 
-def ecb_extend() -> None:
+def ecb_extend(bis_fresh: bool = True) -> None:
     """Carry fx_daily.csv past BIS's last day with ECB reference rates.
 
     BIS publishes daily FX with a lag of a week or so. For the days after its
@@ -81,6 +89,9 @@ def ecb_extend() -> None:
     """
     path = OUT / "fx_daily.csv"
     fx = pd.read_csv(path, index_col=0, parse_dates=True)
+    tail_f = OUT / "fx_daily_tail.json"
+    if not bis_fresh and tail_f.exists():          # drop the previous splice, re-splice from BIS's last day
+        fx = fx.loc[:json.loads(tail_f.read_text())["bis_last"]]
     last = fx.index[-1]
     t = get("https://data-api.ecb.europa.eu/service/data/EXR/D..EUR.SP00.A"
             f"?startPeriod={(last - pd.Timedelta(days=10)).date()}&format=csvdata")
@@ -92,10 +103,14 @@ def ecb_extend() -> None:
     usd = e["USD"]
     per_usd = pd.DataFrame({c: usd / e[c] for c in fx.columns if c in e.columns})   # USD per unit
     per_usd["EUR"] = usd
-    if last not in per_usd.index or per_usd.index[-1] <= last:
-        print("ECB has nothing after", last.date()); return
+    base = per_usd.loc[:last]
+    if base.empty or per_usd.index[-1] <= last:
+        print("ECB has nothing after", last.date())
+        fx.round(8).to_csv(path, index_label="date")
+        tail_f.write_text(json.dumps({"bis_last": str(last.date()), "ecb_spliced": [], "flat": []}, indent=1))
+        return
     new = per_usd.loc[per_usd.index > last]
-    rel = new / per_usd.loc[last]
+    rel = new / base.iloc[-1]
     ext = rel.mul(fx.ffill().loc[last][rel.columns], axis=1).reindex(columns=fx.columns)
     ext = ext.fillna(fx.ffill().loc[last])               # CLP, COP: flat
     out = pd.concat([fx, ext]).round(8)
@@ -107,6 +122,5 @@ def ecb_extend() -> None:
 
 
 if __name__ == "__main__":
-    if "--ecb-only" not in sys.argv:
-        main()
-    ecb_extend()
+    fresh = main() if "--ecb-only" not in sys.argv else False
+    ecb_extend(bis_fresh=fresh)

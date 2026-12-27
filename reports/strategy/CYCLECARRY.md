@@ -120,13 +120,43 @@ CycleCarry uses only three of those outputs:
 
 ## 4. Operating procedure (every second Sunday)
 
-1. Publish the edition (weekly job), then run `strategy_live_editions.py` and `strategy_live.py`.
+1. Publish the edition (weekly job). The daily CycleCarry refresh (`cyclecarry_refresh.py`, run by a
+    scheduled routine Sunday to Friday at 19:47 Warsaw time) reads it, so *What is on now* shows the
+    edition's decisions before Monday's trades.
 2. **Dollar filter:** if it is on, open no FX tranche; otherwise open the three crosses printed in
     *What is on now*.
 3. **Exit test:** close every FX cross past three months whose long leg is out of the top six or
     whose short leg is out of the bottom six. Close anything at twelve months.
 4. **Curve calls:** open the SETUP / EARLY TURN calls in the 13 markets for six months.
 5. **Daily:** check catastrophe stops (FX) and the 75bp stop (curves).
+
+### Daily refresh and trading journal
+
+The routine runs `python scripts/cyclecarry_refresh.py`:
+
+1. Market data: BIS FX and policy rates, with ECB reference rates after BIS's last day. When BIS is
+    down, the previous file is kept and re-spliced. US, euro-area and Canada yields are also updated.
+2. Every live edition is read. A new edition's chart labels are read by matching them against the
+    charts already read.
+3. The book is re-run.
+4. The day is frozen in the journal.
+5. The site is deployed and checked live.
+
+The routine ends with one line, `CYCLECARRY OK …` or `FAILED: …`, then commits and pushes.
+
+The book is re-run from 2008 every day, so revised data could move past numbers. The **journal**
+(`data/strategy/live/journal/`) keeps the record as it was seen:
+
+- `nav.csv`: daily returns. A day becomes final two business days later and is never changed after that.
+- `trades.csv`: every trade since live signals began. Entry terms are frozen when the trade is first
+    recorded; exit terms are frozen when it is first seen closed.
+- `editions.csv`: the decision at each edition.
+- `snapshots/<edition>.json`: the full *What is on now* state at the first refresh after each edition.
+- `revisions.csv`: any later disagreement between the model and the record. The record is kept.
+- `runs.csv`: one line per refresh.
+
+The site's MTD, QTD, YTD and since-live figures come from the recorded days. Rows for 28 Sep – 26 Dec
+2026 were rebuilt from the model on the journal's first run and are marked `backfill`.
 
 ## 5. Trade statistics
 
@@ -198,10 +228,13 @@ CycleCarry uses only three of those outputs:
 ## 8. Reproduce
 
 ```bash
+python scripts/cyclecarry_refresh.py         # all of the below + journal + deploy + live check, one status line
+
 python scripts/strategy_market.py            # BIS daily FX + policy (ECB reference rates for the newest days)
 python scripts/strategy_yields_update.py     # newest US / euro area / Canada 2y and 10y
 python scripts/strategy_live_editions.py     # read the live-published editions
 python scripts/strategy_curves_real.py       # curve book on real 2s10s and the 65/35 mix
 python scripts/strategy_live.py              # positions, performance, signals -> data/strategy/live/state.json
+python scripts/strategy_journal.py           # freeze the day in data/strategy/live/journal/
 python scripts/site_discretionary.py --deploy   # zembihf.xyz/discretionary-ai/
 ```

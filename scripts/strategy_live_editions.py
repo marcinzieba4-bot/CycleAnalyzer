@@ -299,7 +299,10 @@ def main() -> None:
     fx, cv, cr, ck, cl, cx, pl = [], [], [], [], [], [], []
     for d in dates:
         if d not in labels:                    # a new edition: read its tick labels off the chart
-            lab = read_labels(chart_png(fetch(d)), labels)
+            png = chart_png(fetch(d))
+            (OUT / "charts").mkdir(parents=True, exist_ok=True)
+            (OUT / "charts" / f"fx_{d}.png").write_bytes(png)      # kept for a manual check if the read fails
+            lab = read_labels(png, labels)
             labels[d] = " ".join(lab)
             meta.setdefault("auto_read", []).append(d)
             lf.write_text(json.dumps(meta, indent=1) + "\n")
